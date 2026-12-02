@@ -1,0 +1,2260 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Trishakti Map Lab — Trishakti Defence Academy</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+  <style>
+    :root {
+      font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    }
+    body {
+      background-color: #f8f7f4;
+      color: #0f172a;
+    }
+    .atlas-bg {
+      background-color: #eef6f8;
+      background-image: radial-gradient(#cbd5e1 1px, transparent 1px);
+      background-size: 20px 20px;
+      touch-action: none;
+    }
+    .pin-hit {
+      fill: transparent;
+      cursor: pointer;
+    }
+    .safe-pb {
+      padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+    }
+    .state-path {
+      transition: fill 160ms ease, stroke 160ms ease, stroke-width 160ms ease, opacity 160ms ease;
+      cursor: pointer;
+    }
+    .state-path:hover {
+      filter: brightness(0.95);
+    }
+    .callout-dot {
+      transition: transform 150ms ease, fill 150ms ease, stroke 150ms ease;
+      cursor: pointer;
+    }
+    @keyframes pulseAmber {
+      0%, 100% { fill: #f59e0b; stroke: #b45309; stroke-width: 2.2px; }
+      50% { fill: #fde68a; stroke: #d97706; stroke-width: 3px; }
+    }
+    .state-pulse-hint {
+      animation: pulseAmber 0.9s ease-in-out infinite;
+    }
+    @keyframes flashWrong {
+      0%, 100% { fill: #ef4444; }
+      50% { fill: #fca5a5; }
+    }
+    .state-flash-wrong {
+      animation: flashWrong 0.45s ease-in-out 2;
+    }
+    .flashcard-scene {
+      perspective: 1000px;
+    }
+    .flashcard-inner {
+      position: relative;
+      width: 100%;
+      min-height: 220px;
+      transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+      transform-style: preserve-3d;
+    }
+    .flashcard-inner.is-flipped {
+      transform: rotateY(180deg);
+    }
+    .flashcard-face {
+      position: absolute;
+      inset: 0;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+    }
+    .flashcard-back {
+      transform: rotateY(180deg);
+    }
+    .custom-scroll::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: transparent;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col pb-16 sm:pb-0">
+  <!-- Top Navigation -->
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200/80">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-500 via-orange-500 to-teal-600 flex items-center justify-center text-white shadow-sm shrink-0">
+          <i data-lucide="compass" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-bold tracking-tight text-slate-900 leading-tight">Trishakti Map Lab</h1>
+          <p class="text-[11px] sm:text-xs text-slate-500 leading-tight">Trishakti Defence Academy &bull; India States &amp; Capitals</p>
+        </div>
+      </div>
+
+      <!-- Mode Switcher (Tablet & Desktop) -->
+      <nav aria-label="Practice Modes" class="hidden sm:flex items-center bg-slate-100 p-1 rounded-xl gap-0.5 overflow-x-auto max-w-full">
+        <button data-mode="explore" class="mode-tab px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 whitespace-nowrap">
+          <i data-lucide="map" class="w-3.5 h-3.5"></i><span>Explore</span>
+        </button>
+        <button data-mode="map-quiz" class="mode-tab px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 whitespace-nowrap">
+          <i data-lucide="crosshair" class="w-3.5 h-3.5"></i><span>Find on Map</span>
+        </button>
+        <button data-mode="capital-quiz" class="mode-tab px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 whitespace-nowrap">
+          <i data-lucide="graduation-cap" class="w-3.5 h-3.5"></i><span>Capitals Quiz</span>
+        </button>
+        <button data-mode="flashcards" class="mode-tab px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 whitespace-nowrap">
+          <i data-lucide="layers" class="w-3.5 h-3.5"></i><span>Flashcards</span>
+        </button>
+      </nav>
+
+      <!-- Right Status & Utilities -->
+      <div class="flex items-center gap-2">
+        <div id="mastery-pill" class="hidden sm:flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold">
+          <i data-lucide="award" class="w-3.5 h-3.5 text-emerald-600"></i>
+          <span id="mastery-count-text">0 / 36 Mastered</span>
+        </div>
+        <button id="btn-sound-toggle" title="Toggle Sound Effects" class="p-2 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-600 transition">
+          <i id="icon-sound" data-lucide="volume-2" class="w-4 h-4"></i>
+        </button>
+        <button id="btn-reset-open" title="Reset Progress" class="p-2 rounded-lg border border-slate-200 bg-white hover:bg-rose-50 hover:text-rose-600 hover:border-rose-200 text-slate-600 transition">
+          <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-4 grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+    <!-- Left Column: Interactive India Map -->
+    <section class="lg:col-span-7 bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden flex flex-col">
+      <!-- Map Toolbar -->
+      <div class="px-3.5 py-2.5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2 bg-slate-50/70">
+        <div class="flex items-center gap-2 flex-wrap">
+          <label for="scope-select" class="text-xs font-semibold text-slate-600">Scope:</label>
+          <select id="scope-select" class="text-xs font-medium bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-500">
+            <option value="all">All India (28 States + 8 UTs)</option>
+            <option value="states">States Only (28)</option>
+            <option value="uts">Union Territories Only (8)</option>
+            <option value="North">North India</option>
+            <option value="South">South India</option>
+            <option value="East">East India</option>
+            <option value="West">West India</option>
+            <option value="Central">Central India</option>
+            <option value="Northeast">Northeast India</option>
+            <option value="Islands">Island Territories</option>
+          </select>
+          <button id="btn-toggle-labels" class="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 transition">
+            <i data-lucide="tag" class="w-3.5 h-3.5"></i>
+            <span id="label-toggle-text">Labels: On</span>
+          </button>
+        </div>
+
+        <div class="flex items-center gap-1">
+          <button id="btn-toggle-map-mobile" class="lg:hidden inline-flex items-center gap-1 px-2.5 min-h-[38px] rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 transition">
+            <i id="icon-map-collapse" data-lucide="chevron-up" class="w-3.5 h-3.5"></i>
+            <span id="text-map-collapse">Hide</span>
+          </button>
+          <button id="btn-zoom-in" title="Zoom In" class="min-w-[38px] min-h-[38px] flex items-center justify-center rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 transition">
+            <i data-lucide="plus" class="w-4 h-4"></i>
+          </button>
+          <button id="btn-zoom-out" title="Zoom Out" class="min-w-[38px] min-h-[38px] flex items-center justify-center rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 transition">
+            <i data-lucide="minus" class="w-4 h-4"></i>
+          </button>
+          <button id="btn-zoom-reset" title="Reset Map View" class="px-2.5 min-h-[38px] rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 transition">
+            Reset
+          </button>
+        </div>
+      </div>
+
+      <!-- Map Canvas -->
+      <div id="map-wrapper" class="relative w-full h-[340px] sm:h-[500px] lg:h-[575px] atlas-bg select-none overflow-hidden">
+        <!-- Loading State -->
+        <div id="map-loading" class="absolute inset-0 z-20 flex flex-col items-center justify-center bg-slate-50/90 backdrop-blur-sm text-center p-6">
+          <div class="w-10 h-10 border-4 border-teal-200 border-t-teal-600 rounded-full animate-spin mb-3"></div>
+          <p class="text-sm font-semibold text-slate-800">Loading India Map...</p>
+          <p class="text-xs text-slate-500 mt-1">Fetching state &amp; union territory boundaries</p>
+        </div>
+
+        <!-- Error State -->
+        <div id="map-error" class="hidden absolute inset-0 z-20 flex flex-col items-center justify-center bg-slate-50/95 text-center p-6">
+          <div class="w-12 h-12 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center mb-3">
+            <i data-lucide="wifi-off" class="w-6 h-6"></i>
+          </div>
+          <p class="text-sm font-semibold text-slate-900">Could not load India map boundaries</p>
+          <p class="text-xs text-slate-600 mt-1 max-w-sm">Check your internet connection and click retry. Capitals Quiz and Flashcards still work even without the map.</p>
+          <button id="btn-retry-map" class="mt-3 px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold transition">
+            Retry Map Load
+          </button>
+        </div>
+
+        <!-- Floating Quiz Banner on Map -->
+        <div id="map-banner" class="hidden absolute top-3 left-3 right-3 z-10 pointer-events-none flex justify-center">
+          <div id="map-banner-inner" class="pointer-events-auto bg-white/95 backdrop-blur border border-slate-200 shadow-md rounded-xl px-4 py-2 text-center max-w-md">
+            <p id="map-banner-label" class="text-[11px] uppercase tracking-wider font-bold text-teal-700"></p>
+            <p id="map-banner-target" class="text-base sm:text-lg font-extrabold text-slate-900 leading-snug"></p>
+          </div>
+        </div>
+
+        <!-- SVG Container -->
+        <svg id="india-svg" class="w-full h-full block" role="img" aria-label="Interactive map of India states and union territories"></svg>
+
+        <!-- Hover Tooltip -->
+        <div id="map-tooltip" class="hidden pointer-events-none absolute z-20 px-3 py-2 rounded-xl bg-slate-900/95 text-white text-xs shadow-lg max-w-[220px]">
+          <div id="tooltip-name" class="font-bold text-sm leading-tight"></div>
+          <div id="tooltip-capital" class="text-amber-300 font-medium mt-0.5"></div>
+          <div id="tooltip-meta" class="text-slate-300 text-[11px] mt-0.5"></div>
+        </div>
+
+        <!-- Mobile Tap Info Bar (Explore Mode) -->
+        <div id="mobile-explore-bar" class="sm:hidden absolute bottom-2 left-2 right-2 z-10 bg-slate-900/92 backdrop-blur text-white rounded-xl px-3 py-2 flex items-center justify-between gap-2 shadow-md">
+          <div class="min-w-0">
+            <p id="mobile-bar-name" class="text-xs font-bold leading-tight truncate">Rajasthan</p>
+            <p id="mobile-bar-capital" class="text-[11px] text-amber-300 font-medium leading-tight truncate">Capital: Jaipur</p>
+          </div>
+          <button id="btn-mobile-speak" title="Pronounce" class="p-2 rounded-lg bg-white/15 active:bg-white/25 text-white shrink-0">
+            <i data-lucide="volume-2" class="w-4 h-4"></i>
+          </button>
+        </div>
+
+        <!-- Legend (Tablet & Desktop) -->
+        <div id="map-legend" class="hidden sm:flex absolute bottom-2.5 left-2.5 z-10 bg-white/90 backdrop-blur border border-slate-200/80 rounded-xl px-2.5 py-1.5 flex-wrap items-center gap-3 text-[11px] text-slate-600 shadow-sm">
+          <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-slate-200 border border-slate-400"></span>Default</span>
+          <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-amber-400 border border-amber-600"></span>Selected / Target</span>
+          <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-emerald-500 border border-emerald-700"></span>Mastered / Correct</span>
+          <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-teal-600 border border-white"></span>Small UT / State Pin</span>
+        </div>
+      </div>
+
+      <!-- Mobile Quick Controls for Find on Map Quiz (Zero-Scroll Play) -->
+      <div id="mobile-mq-bar" class="hidden lg:hidden px-3 py-2 border-t border-slate-100 bg-white flex items-center gap-2">
+        <button id="btn-mobile-mq-hint" class="flex-1 min-h-[42px] px-2.5 rounded-xl border border-amber-200 bg-amber-50 active:bg-amber-100 text-amber-900 text-xs font-semibold flex items-center justify-center gap-1">
+          <i data-lucide="lightbulb" class="w-3.5 h-3.5"></i><span>Hint</span>
+        </button>
+        <button id="btn-mobile-mq-skip" class="flex-1 min-h-[42px] px-2.5 rounded-xl border border-slate-200 bg-slate-50 active:bg-slate-100 text-slate-700 text-xs font-semibold">
+          Reveal &amp; Skip
+        </button>
+        <button id="btn-mobile-mq-next" class="hidden flex-1 min-h-[42px] px-2.5 rounded-xl bg-teal-600 active:bg-teal-700 text-white text-xs font-semibold">
+          Next Question &rarr;
+        </button>
+      </div>
+
+      <!-- Helper Footer Note -->
+      <div id="map-helper-bar" class="px-3.5 py-2 border-t border-slate-100 bg-slate-50/50 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500">
+        <span class="hidden sm:inline">Tip: Drag to pan, scroll to zoom, or tap circular pins for small States &amp; UTs.</span>
+        <span class="sm:hidden">Pinch to zoom, drag to pan, tap teal pins for small UTs.</span>
+        <span id="map-scope-summary" class="font-semibold text-slate-700">Showing 36 territories</span>
+      </div>
+    </section>
+
+    <!-- Right Column: Interactive Learning Panel -->
+    <section class="lg:col-span-5 flex flex-col gap-4">
+      <!-- PANEL 1: EXPLORE & STUDY -->
+      <div id="panel-explore" class="mode-panel flex flex-col gap-4">
+        <!-- Selected State Detail Card -->
+        <div class="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-4 sm:p-5">
+          <div class="flex items-start justify-between gap-3">
+            <div>
+              <div class="flex items-center gap-2 flex-wrap">
+                <span id="detail-code" class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 text-xs font-bold tracking-wide">RJ</span>
+                <span id="detail-type" class="px-2 py-0.5 rounded-md bg-teal-50 text-teal-700 text-xs font-semibold">State</span>
+                <span id="detail-region" class="px-2 py-0.5 rounded-md bg-amber-50 text-amber-800 text-xs font-semibold">West</span>
+              </div>
+              <h2 id="detail-name" class="text-xl sm:text-2xl font-extrabold text-slate-900 mt-2 leading-tight">Rajasthan</h2>
+            </div>
+            <button id="btn-speak-detail" title="Pronounce State and Capital" class="p-2.5 rounded-xl bg-teal-50 hover:bg-teal-100 text-teal-700 transition shrink-0">
+              <i data-lucide="volume-2" class="w-5 h-5"></i>
+            </button>
+          </div>
+
+          <div class="mt-3 p-3.5 rounded-xl bg-gradient-to-r from-amber-50 to-orange-50/70 border border-amber-200/70">
+            <p class="text-[11px] uppercase tracking-wider font-bold text-amber-800">Official Capital</p>
+            <p id="detail-capital" class="text-lg font-bold text-slate-900 mt-0.5">Jaipur</p>
+            <p id="detail-note" class="hidden text-xs text-slate-600 mt-1"></p>
+          </div>
+
+          <div class="mt-3.5 flex flex-wrap items-center justify-between gap-2">
+            <div class="text-xs text-slate-500">
+              Practice status: <span id="detail-mastery-label" class="font-semibold text-slate-700">Not practiced yet</span>
+            </div>
+            <button id="btn-toggle-mastered" class="px-3 py-1.5 rounded-lg text-xs font-semibold border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 transition">
+              Mark as Mastered
+            </button>
+          </div>
+        </div>
+
+        <!-- Searchable Directory -->
+        <div class="bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden flex flex-col">
+          <div class="p-3.5 border-b border-slate-100 flex items-center gap-2">
+            <div class="relative flex-1">
+              <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+              <input id="explore-search" type="text" placeholder="Search state, UT, or capital..." class="w-full pl-9 pr-3 py-2.5 text-base sm:text-sm rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-teal-500" />
+            </div>
+            <button id="btn-random-explore" title="Pick Random State/UT" class="px-3 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 transition whitespace-nowrap">
+              Random
+            </button>
+          </div>
+          <div id="explore-list" class="divide-y divide-slate-100 max-h-[320px] overflow-y-auto custom-scroll"></div>
+        </div>
+      </div>
+
+      <!-- PANEL 2: FIND ON MAP QUIZ -->
+      <div id="panel-map-quiz" class="mode-panel hidden flex-col gap-4">
+        <div class="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-4 sm:p-5">
+          <div class="flex items-center justify-between gap-2 mb-3">
+            <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
+              <i data-lucide="crosshair" class="w-4 h-4 text-teal-600"></i>
+              Find on Map Quiz
+            </h2>
+            <span id="mq-progress-badge" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-100 text-slate-700">Ready</span>
+          </div>
+
+          <!-- Quiz Settings Bar -->
+          <div class="grid grid-cols-2 gap-2 mb-4">
+            <div>
+              <label for="mq-prompt-type" class="block text-[11px] font-semibold text-slate-500 mb-1">Prompt by</label>
+              <select id="mq-prompt-type" class="w-full text-xs font-medium bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-2 text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-500">
+                <option value="state">State / UT Name</option>
+                <option value="capital">Capital City (Harder)</option>
+              </select>
+            </div>
+            <div>
+              <label for="mq-length" class="block text-[11px] font-semibold text-slate-500 mb-1">Questions</label>
+              <select id="mq-length" class="w-full text-xs font-medium bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-2 text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-500">
+                <option value="10">10 Questions</option>
+                <option value="20">20 Questions</option>
+                <option value="all">Full Scope</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Active Question Area -->
+          <div id="mq-active-box">
+            <div class="w-full h-2 rounded-full bg-slate-100 overflow-hidden mb-4">
+              <div id="mq-progress-bar" class="h-full bg-teal-600 transition-all duration-300" style="width: 0%"></div>
+            </div>
+
+            <div class="grid grid-cols-3 gap-2 mb-4 text-center">
+              <div class="p-2 rounded-xl bg-slate-50 border border-slate-100">
+                <div class="text-[11px] text-slate-500 font-medium">Score</div>
+                <div id="mq-score" class="text-base font-extrabold text-slate-900">0</div>
+              </div>
+              <div class="p-2 rounded-xl bg-amber-50/70 border border-amber-100">
+                <div class="text-[11px] text-amber-700 font-medium">Streak</div>
+                <div id="mq-streak" class="text-base font-extrabold text-amber-700">0</div>
+              </div>
+              <div class="p-2 rounded-xl bg-teal-50/70 border border-teal-100">
+                <div class="text-[11px] text-teal-700 font-medium">Accuracy</div>
+                <div id="mq-accuracy" class="text-base font-extrabold text-teal-700">100%</div>
+              </div>
+            </div>
+
+            <div class="p-4 rounded-xl bg-slate-900 text-white text-center mb-3">
+              <p id="mq-instruction" class="text-xs uppercase tracking-wider font-semibold text-amber-300">Click this State / UT on the map</p>
+              <p id="mq-target-text" class="text-xl sm:text-2xl font-extrabold mt-1">Rajasthan</p>
+              <p id="mq-subhint" class="text-xs text-slate-300 mt-1 hidden"></p>
+            </div>
+
+            <!-- Feedback Message -->
+            <div id="mq-feedback" class="hidden p-3 rounded-xl text-xs sm:text-sm font-medium mb-3"></div>
+
+            <!-- Action Buttons -->
+            <div class="flex items-center gap-2">
+              <button id="btn-mq-hint" class="flex-1 py-2.5 px-3 rounded-xl border border-amber-200 bg-amber-50 hover:bg-amber-100 text-amber-900 text-xs sm:text-sm font-semibold transition flex items-center justify-center gap-1.5">
+                <i data-lucide="lightbulb" class="w-4 h-4"></i>
+                <span>Hint</span>
+              </button>
+              <button id="btn-mq-skip" class="flex-1 py-2.5 px-3 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs sm:text-sm font-semibold transition">
+                Reveal &amp; Skip
+              </button>
+              <button id="btn-mq-next" class="hidden flex-1 py-2.5 px-3 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs sm:text-sm font-semibold transition">
+                Next Question
+              </button>
+            </div>
+          </div>
+
+          <!-- Summary Box -->
+          <div id="mq-summary-box" class="hidden text-center py-2">
+            <div class="w-14 h-14 rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center mx-auto mb-3">
+              <i data-lucide="trophy" class="w-7 h-7"></i>
+            </div>
+            <h3 class="text-lg font-extrabold text-slate-900">Round Complete!</h3>
+            <p id="mq-summary-stats" class="text-sm text-slate-600 mt-1"></p>
+            <div id="mq-missed-list" class="mt-3 text-left max-h-40 overflow-y-auto custom-scroll"></div>
+            <div class="mt-4 flex flex-wrap gap-2 justify-center">
+              <button id="btn-mq-practice-missed" class="hidden px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs sm:text-sm font-semibold transition">
+                Practice Missed Items
+              </button>
+              <button id="btn-mq-restart" class="px-4 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs sm:text-sm font-semibold transition">
+                New Round
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- PANEL 3: CAPITALS QUIZ -->
+      <div id="panel-capital-quiz" class="mode-panel hidden flex-col gap-4">
+        <div class="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-4 sm:p-5">
+          <div class="flex items-center justify-between gap-2 mb-3">
+            <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
+              <i data-lucide="graduation-cap" class="w-4 h-4 text-teal-600"></i>
+              Capitals Quiz
+            </h2>
+            <span id="cq-progress-badge" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-100 text-slate-700">Ready</span>
+          </div>
+
+          <!-- Settings -->
+          <div class="grid grid-cols-2 gap-2 mb-4">
+            <div>
+              <label for="cq-input-type" class="block text-[11px] font-semibold text-slate-500 mb-1">Answer Style</label>
+              <select id="cq-input-type" class="w-full text-xs font-medium bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-2 text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-500">
+                <option value="mcq">Multiple Choice (4 Options)</option>
+                <option value="type">Type the Capital</option>
+              </select>
+            </div>
+            <div>
+              <label for="cq-length" class="block text-[11px] font-semibold text-slate-500 mb-1">Questions</label>
+              <select id="cq-length" class="w-full text-xs font-medium bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-2 text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-500">
+                <option value="10">10 Questions</option>
+                <option value="20">20 Questions</option>
+                <option value="all">Full Scope</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Active Question Box -->
+          <div id="cq-active-box">
+            <div class="w-full h-2 rounded-full bg-slate-100 overflow-hidden mb-4">
+              <div id="cq-progress-bar" class="h-full bg-teal-600 transition-all duration-300" style="width: 0%"></div>
+            </div>
+
+            <div class="grid grid-cols-3 gap-2 mb-4 text-center">
+              <div class="p-2 rounded-xl bg-slate-50 border border-slate-100">
+                <div class="text-[11px] text-slate-500 font-medium">Score</div>
+                <div id="cq-score" class="text-base font-extrabold text-slate-900">0</div>
+              </div>
+              <div class="p-2 rounded-xl bg-amber-50/70 border border-amber-100">
+                <div class="text-[11px] text-amber-700 font-medium">Streak</div>
+                <div id="cq-streak" class="text-base font-extrabold text-amber-700">0</div>
+              </div>
+              <div class="p-2 rounded-xl bg-teal-50/70 border border-teal-100">
+                <div class="text-[11px] text-teal-700 font-medium">Accuracy</div>
+                <div id="cq-accuracy" class="text-base font-extrabold text-teal-700">100%</div>
+              </div>
+            </div>
+
+            <div class="p-4 rounded-xl bg-gradient-to-br from-slate-900 to-slate-800 text-white text-center mb-3">
+              <p class="text-xs uppercase tracking-wider font-semibold text-amber-300">What is the capital of</p>
+              <p id="cq-state-name" class="text-xl sm:text-2xl font-extrabold mt-1">Maharashtra</p>
+              <p id="cq-state-meta" class="text-xs text-slate-300 mt-1">State • Highlighted on map</p>
+            </div>
+
+            <!-- MCQ Options -->
+            <div id="cq-mcq-container" class="grid grid-cols-1 sm:grid-cols-2 gap-2 mb-3"></div>
+
+            <!-- Type Input -->
+            <div id="cq-type-container" class="hidden mb-3">
+              <div class="flex gap-2">
+                <input id="cq-type-input" type="text" autocomplete="off" placeholder="Type capital name..." class="flex-1 px-3.5 py-2.5 text-base sm:text-sm rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-teal-500" />
+                <button id="btn-cq-submit" class="px-4 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-sm font-semibold transition">
+                  Check
+                </button>
+              </div>
+              <p class="text-[11px] text-slate-500 mt-1.5">Press Enter to submit. Common alternate spellings are accepted.</p>
+            </div>
+
+            <div id="cq-feedback" class="hidden p-3 rounded-xl text-xs sm:text-sm font-medium mb-3"></div>
+
+            <button id="btn-cq-next" class="hidden w-full py-2.5 px-4 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-sm font-semibold transition">
+              Next Question
+            </button>
+          </div>
+
+          <!-- Summary Box -->
+          <div id="cq-summary-box" class="hidden text-center py-2">
+            <div class="w-14 h-14 rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center mx-auto mb-3">
+              <i data-lucide="trophy" class="w-7 h-7"></i>
+            </div>
+            <h3 class="text-lg font-extrabold text-slate-900">Capitals Round Complete!</h3>
+            <p id="cq-summary-stats" class="text-sm text-slate-600 mt-1"></p>
+            <div id="cq-missed-list" class="mt-3 text-left max-h-40 overflow-y-auto custom-scroll"></div>
+            <div class="mt-4 flex flex-wrap gap-2 justify-center">
+              <button id="btn-cq-practice-missed" class="hidden px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs sm:text-sm font-semibold transition">
+                Practice Missed Items
+              </button>
+              <button id="btn-cq-restart" class="px-4 py-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs sm:text-sm font-semibold transition">
+                New Round
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- PANEL 4: FLASHCARDS -->
+      <div id="panel-flashcards" class="mode-panel hidden flex-col gap-4">
+        <div class="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-4 sm:p-5">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
+              <i data-lucide="layers" class="w-4 h-4 text-teal-600"></i>
+              Study Flashcards
+            </h2>
+            <div class="flex items-center gap-2">
+              <button id="btn-fc-weak-only" class="px-2.5 py-1 rounded-lg text-xs font-semibold border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 transition">
+                Weak Spots Only: Off
+              </button>
+              <button id="btn-fc-shuffle" title="Shuffle Deck" class="p-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 transition">
+                <i data-lucide="shuffle" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-between text-xs text-slate-500 mb-2">
+            <span id="fc-counter" class="font-semibold text-slate-700">Card 1 of 36</span>
+            <span>Tap to flip &bull; Swipe left/right</span>
+          </div>
+
+          <!-- 3D Flip Card -->
+          <div id="fc-card-trigger" class="flashcard-scene cursor-pointer select-none mb-4">
+            <div id="fc-card-inner" class="flashcard-inner">
+              <!-- Front -->
+              <div class="flashcard-face rounded-2xl bg-gradient-to-br from-slate-900 to-slate-800 text-white p-6 flex flex-col items-center justify-center text-center shadow-md">
+                <span id="fc-front-badge" class="px-2.5 py-0.5 rounded-full bg-white/15 text-amber-300 text-[11px] font-bold uppercase tracking-wider mb-3">State • West</span>
+                <p id="fc-front-name" class="text-2xl sm:text-3xl font-extrabold leading-tight">Rajasthan</p>
+                <p class="text-xs text-slate-300 mt-4 flex items-center gap-1">
+                  <i data-lucide="rotate-cw" class="w-3.5 h-3.5"></i> Tap to reveal capital
+                </p>
+              </div>
+              <!-- Back -->
+              <div class="flashcard-face flashcard-back rounded-2xl bg-gradient-to-br from-teal-600 to-emerald-700 text-white p-6 flex flex-col items-center justify-center text-center shadow-md">
+                <span class="text-[11px] uppercase tracking-wider font-bold text-teal-100 mb-1">Official Capital</span>
+                <p id="fc-back-capital" class="text-2xl sm:text-3xl font-extrabold leading-tight">Jaipur</p>
+                <p id="fc-back-note" class="text-xs text-teal-100 mt-2"></p>
+                <button id="btn-fc-speak" class="mt-4 px-3 py-1.5 rounded-lg bg-white/20 hover:bg-white/30 text-white text-xs font-semibold inline-flex items-center gap-1.5 transition">
+                  <i data-lucide="volume-2" class="w-3.5 h-3.5"></i> Pronounce
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Self-Assessment Buttons -->
+          <div class="grid grid-cols-2 gap-2 mb-3">
+            <button id="btn-fc-needs-practice" class="py-2.5 px-3 rounded-xl border border-amber-200 bg-amber-50 hover:bg-amber-100 text-amber-900 text-xs sm:text-sm font-semibold transition flex items-center justify-center gap-1.5">
+              <i data-lucide="bookmark" class="w-4 h-4"></i> Needs Practice
+            </button>
+            <button id="btn-fc-know-it" class="py-2.5 px-3 rounded-xl border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-900 text-xs sm:text-sm font-semibold transition flex items-center justify-center gap-1.5">
+              <i data-lucide="check-circle-2" class="w-4 h-4"></i> I Know It
+            </button>
+          </div>
+
+          <!-- Navigation -->
+          <div class="flex items-center justify-between gap-2">
+            <button id="btn-fc-prev" class="px-4 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs sm:text-sm font-semibold text-slate-700 transition flex items-center gap-1">
+              <i data-lucide="chevron-left" class="w-4 h-4"></i> Prev
+            </button>
+            <button id="btn-fc-flip" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs sm:text-sm font-semibold text-slate-800 transition">
+              Flip Card
+            </button>
+            <button id="btn-fc-next" class="px-4 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs sm:text-sm font-semibold text-slate-700 transition flex items-center gap-1">
+              Next <i data-lucide="chevron-right" class="w-4 h-4"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Mastery Overview Mini-Card -->
+      <div class="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-4">
+        <div class="flex items-center justify-between mb-2">
+          <span class="text-xs font-bold text-slate-700 uppercase tracking-wider">Class Mastery Progress</span>
+          <span id="mastery-percent-text" class="text-xs font-extrabold text-teal-700">0%</span>
+        </div>
+        <div class="w-full h-2.5 rounded-full bg-slate-100 overflow-hidden">
+          <div id="mastery-bar" class="h-full bg-gradient-to-r from-teal-500 to-emerald-500 transition-all duration-300" style="width: 0%"></div>
+        </div>
+        <div class="mt-2.5 flex items-center justify-between text-xs text-slate-500">
+          <span id="mastery-breakdown">0 mastered • 0 practicing • 36 remaining</span>
+          <span id="best-streak-label" class="font-semibold text-amber-700">Best Streak: 0</span>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Trishakti Defence Academy Branding Footer -->
+  <footer class="mt-auto border-t border-slate-200/80 bg-white">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 py-4 flex flex-col md:flex-row items-start md:items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-slate-900 to-teal-700 flex items-center justify-center text-amber-300 shadow-sm shrink-0">
+          <i data-lucide="shield" class="w-4 h-4"></i>
+        </div>
+        <div>
+          <p class="text-sm font-bold text-slate-900 leading-tight">Trishakti Defence Academy</p>
+          <p class="text-xs text-slate-500 leading-tight mt-0.5">Agniveer Army, Navy &amp; IAF Written Exam Coaching &bull; Near Stadium, Bhim, Rajsamand</p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2 text-xs font-semibold">
+        <a href="https://trishaktidefence.in/" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-teal-50 hover:border-teal-300 hover:text-teal-800 text-slate-700 transition">
+          <i data-lucide="globe" class="w-3.5 h-3.5 text-teal-600"></i>
+          <span>trishaktidefence.in</span>
+        </a>
+        <a href="https://www.instagram.com/trishaktidefence/" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50 hover:bg-rose-50 hover:border-rose-300 hover:text-rose-800 text-slate-700 transition">
+          <i data-lucide="instagram" class="w-3.5 h-3.5 text-rose-600"></i>
+          <span>@trishaktidefence</span>
+        </a>
+        <a href="tel:+917339762820" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-amber-200 bg-amber-50 hover:bg-amber-100 text-amber-900 transition">
+          <i data-lucide="phone" class="w-3.5 h-3.5 text-amber-700"></i>
+          <span>+91 7339762820</span>
+        </a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- In-Page Reset Progress Modal -->
+  <div id="reset-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-sm w-full p-5">
+      <div class="flex items-center gap-3 mb-2">
+        <div class="w-10 h-10 rounded-xl bg-rose-100 text-rose-600 flex items-center justify-center shrink-0">
+          <i data-lucide="rotate-ccw" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <h3 class="text-base font-bold text-slate-900">Reset Student Progress?</h3>
+          <p class="text-xs text-slate-500">This clears all mastered badges and streaks.</p>
+        </div>
+      </div>
+      <div class="mt-5 flex justify-end gap-2">
+        <button id="btn-reset-cancel" class="px-4 py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-semibold text-slate-700 transition">
+          Cancel
+        </button>
+        <button id="btn-reset-confirm" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold transition">
+          Reset All
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Mobile Fixed Bottom Navigation -->
+  <nav aria-label="Mobile Practice Modes" class="sm:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur border-t border-slate-200 px-2 pt-1.5 safe-pb grid grid-cols-4 gap-1 shadow-[0_-4px_16px_rgba(15,23,42,0.06)]">
+    <button data-mode="explore" class="mode-tab min-h-[48px] rounded-xl flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold transition">
+      <i data-lucide="map" class="w-4 h-4"></i><span>Explore</span>
+    </button>
+    <button data-mode="map-quiz" class="mode-tab min-h-[48px] rounded-xl flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold transition">
+      <i data-lucide="crosshair" class="w-4 h-4"></i><span>Map Quiz</span>
+    </button>
+    <button data-mode="capital-quiz" class="mode-tab min-h-[48px] rounded-xl flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold transition">
+      <i data-lucide="graduation-cap" class="w-4 h-4"></i><span>Capitals</span>
+    </button>
+    <button data-mode="flashcards" class="mode-tab min-h-[48px] rounded-xl flex flex-col items-center justify-center gap-0.5 text-[11px] font-semibold transition">
+      <i data-lucide="layers" class="w-4 h-4"></i><span>Cards</span>
+    </button>
+  </nav>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="hidden fixed bottom-20 sm:bottom-4 right-4 z-50 px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs sm:text-sm font-medium shadow-lg"></div>
+
+  <script>
+    // =========================================================================
+    // 1. VERIFIED DATASET: 28 STATES & 8 UNION TERRITORIES (india.gov.in)
+    // =========================================================================
+    const INDIA_DATA = [
+      // 28 States
+      { id: 'AP', name: 'Andhra Pradesh', type: 'State', capital: 'Amaravati', region: 'South', accepts: ['amaravati', 'amravati'], small: false },
+      { id: 'AR', name: 'Arunachal Pradesh', type: 'State', capital: 'Itanagar', region: 'Northeast', accepts: ['itanagar'], small: false },
+      { id: 'AS', name: 'Assam', type: 'State', capital: 'Dispur', region: 'Northeast', accepts: ['dispur'], small: false },
+      { id: 'BR', name: 'Bihar', type: 'State', capital: 'Patna', region: 'East', accepts: ['patna'], small: false },
+      { id: 'CG', name: 'Chhattisgarh', type: 'State', capital: 'Raipur', region: 'Central', accepts: ['raipur'], small: false },
+      { id: 'GA', name: 'Goa', type: 'State', capital: 'Panaji', region: 'West', accepts: ['panaji', 'panjim'], small: true },
+      { id: 'GJ', name: 'Gujarat', type: 'State', capital: 'Gandhinagar', region: 'West', accepts: ['gandhinagar', 'gandhi nagar'], small: false },
+      { id: 'HR', name: 'Haryana', type: 'State', capital: 'Chandigarh', region: 'North', accepts: ['chandigarh'], note: 'Shared capital with Punjab and Chandigarh UT', small: false },
+      { id: 'HP', name: 'Himachal Pradesh', type: 'State', capital: 'Shimla', region: 'North', accepts: ['shimla', 'simla'], note: 'Dharamshala serves as winter capital', small: false },
+      { id: 'JH', name: 'Jharkhand', type: 'State', capital: 'Ranchi', region: 'East', accepts: ['ranchi'], small: false },
+      { id: 'KA', name: 'Karnataka', type: 'State', capital: 'Bengaluru', region: 'South', accepts: ['bengaluru', 'bangalore'], small: false },
+      { id: 'KL', name: 'Kerala', type: 'State', capital: 'Thiruvananthapuram', region: 'South', accepts: ['thiruvananthapuram', 'trivandrum'], note: 'Also officially listed as Keralam', small: false },
+      { id: 'MP', name: 'Madhya Pradesh', type: 'State', capital: 'Bhopal', region: 'Central', accepts: ['bhopal'], small: false },
+      { id: 'MH', name: 'Maharashtra', type: 'State', capital: 'Mumbai', region: 'West', accepts: ['mumbai', 'bombay'], small: false },
+      { id: 'MN', name: 'Manipur', type: 'State', capital: 'Imphal', region: 'Northeast', accepts: ['imphal'], small: false },
+      { id: 'ML', name: 'Meghalaya', type: 'State', capital: 'Shillong', region: 'Northeast', accepts: ['shillong'], small: false },
+      { id: 'MZ', name: 'Mizoram', type: 'State', capital: 'Aizawl', region: 'Northeast', accepts: ['aizawl', 'aizwal'], small: false },
+      { id: 'NL', name: 'Nagaland', type: 'State', capital: 'Kohima', region: 'Northeast', accepts: ['kohima'], small: false },
+      { id: 'OD', name: 'Odisha', type: 'State', capital: 'Bhubaneswar', region: 'East', accepts: ['bhubaneswar', 'bhubaneshwar'], small: false },
+      { id: 'PB', name: 'Punjab', type: 'State', capital: 'Chandigarh', region: 'North', accepts: ['chandigarh'], note: 'Shared capital with Haryana and Chandigarh UT', small: false },
+      { id: 'RJ', name: 'Rajasthan', type: 'State', capital: 'Jaipur', region: 'West', accepts: ['jaipur'], small: false },
+      { id: 'SK', name: 'Sikkim', type: 'State', capital: 'Gangtok', region: 'Northeast', accepts: ['gangtok'], small: true },
+      { id: 'TN', name: 'Tamil Nadu', type: 'State', capital: 'Chennai', region: 'South', accepts: ['chennai', 'madras'], small: false },
+      { id: 'TS', name: 'Telangana', type: 'State', capital: 'Hyderabad', region: 'South', accepts: ['hyderabad'], small: false },
+      { id: 'TR', name: 'Tripura', type: 'State', capital: 'Agartala', region: 'Northeast', accepts: ['agartala'], small: true },
+      { id: 'UP', name: 'Uttar Pradesh', type: 'State', capital: 'Lucknow', region: 'North', accepts: ['lucknow'], small: false },
+      { id: 'UK', name: 'Uttarakhand', type: 'State', capital: 'Dehradun', region: 'North', accepts: ['dehradun', 'dehra dun'], note: 'Gairsain serves as summer capital', small: false },
+      { id: 'WB', name: 'West Bengal', type: 'State', capital: 'Kolkata', region: 'East', accepts: ['kolkata', 'calcutta'], small: false },
+
+      // 8 Union Territories
+      { id: 'AN', name: 'Andaman and Nicobar Islands', type: 'Union Territory', capital: 'Sri Vijaya Puram', region: 'Islands', accepts: ['sri vijaya puram', 'srivijayapuram', 'port blair'], note: 'Formerly known as Port Blair', small: true },
+      { id: 'CH', name: 'Chandigarh', type: 'Union Territory', capital: 'Chandigarh', region: 'North', accepts: ['chandigarh'], note: 'Also capital of Punjab and Haryana', small: true },
+      { id: 'DN', name: 'Dadra and Nagar Haveli and Daman and Diu', type: 'Union Territory', capital: 'Daman', region: 'West', accepts: ['daman'], note: 'Merged Union Territory (effective Jan 2020)', small: true },
+      { id: 'DL', name: 'Delhi (NCT)', type: 'Union Territory', capital: 'New Delhi', region: 'North', accepts: ['new delhi', 'delhi'], note: 'National Capital Territory of Delhi', small: true },
+      { id: 'JK', name: 'Jammu and Kashmir', type: 'Union Territory', capital: 'Srinagar (Summer), Jammu (Winter)', region: 'North', accepts: ['srinagar', 'jammu', 'srinagar and jammu', 'jammu and srinagar', 'srinagar summer jammu winter'], note: 'Dual seasonal capitals: Srinagar & Jammu', small: false },
+      { id: 'LA', name: 'Ladakh', type: 'Union Territory', capital: 'Leh', region: 'North', accepts: ['leh'], small: false },
+      { id: 'LD', name: 'Lakshadweep', type: 'Union Territory', capital: 'Kavaratti', region: 'Islands', accepts: ['kavaratti'], small: true },
+      { id: 'PY', name: 'Puducherry', type: 'Union Territory', capital: 'Puducherry', region: 'South', accepts: ['puducherry', 'pondicherry'], small: true }
+    ];
+
+    const DATA_BY_ID = Object.fromEntries(INDIA_DATA.map(d => [d.id, d]));
+
+    const NAME_ALIAS_TO_ID = {
+      'andhrapradesh': 'AP',
+      'arunachalpradesh': 'AR',
+      'assam': 'AS',
+      'bihar': 'BR',
+      'chhattisgarh': 'CG',
+      'chattisgarh': 'CG',
+      'goa': 'GA',
+      'gujarat': 'GJ',
+      'haryana': 'HR',
+      'himachalpradesh': 'HP',
+      'jharkhand': 'JH',
+      'karnataka': 'KA',
+      'kerala': 'KL',
+      'keralam': 'KL',
+      'madhyapradesh': 'MP',
+      'maharashtra': 'MH',
+      'manipur': 'MN',
+      'meghalaya': 'ML',
+      'mizoram': 'MZ',
+      'nagaland': 'NL',
+      'odisha': 'OD',
+      'orissa': 'OD',
+      'punjab': 'PB',
+      'rajasthan': 'RJ',
+      'sikkim': 'SK',
+      'tamilnadu': 'TN',
+      'telangana': 'TS',
+      'tripura': 'TR',
+      'uttarpradesh': 'UP',
+      'uttarakhand': 'UK',
+      'uttaranchal': 'UK',
+      'westbengal': 'WB',
+      'andamanandnicobar': 'AN',
+      'andamanandnicobarisland': 'AN',
+      'andamanandnicobarislands': 'AN',
+      'chandigarh': 'CH',
+      'dadraandnagarhavelianddamananddiu': 'DN',
+      'dadraandnagarhavelidamananddiu': 'DN',
+      'dnhanddd': 'DN',
+      'dadraandnagarhaveli': 'DN',
+      'dadaranagarhavelli': 'DN',
+      'damananddiu': 'DN',
+      'delhi': 'DL',
+      'nctofdelhi': 'DL',
+      'delhinct': 'DL',
+      'nationalcapitalterritoryofdelhi': 'DL',
+      'newdelhi': 'DL',
+      'jammuandkashmir': 'JK',
+      'ladakh': 'LA',
+      'lakshadweep': 'LD',
+      'puducherry': 'PY',
+      'pondicherry': 'PY'
+    };
+
+    const MAP_URLS = [
+      'https://cdn.jsdelivr.net/gh/udit-001/india-maps-data@ef25ebc/topojson/india.json',
+      'https://cdn.jsdelivr.net/gh/udit-001/india-maps-data@main/topojson/india.json',
+      'https://raw.githubusercontent.com/udit-001/india-maps-data/main/topojson/india.json'
+    ];
+
+    const STORAGE_KEY = 'trishakti_map_lab_progress_v1';
+
+    // =========================================================================
+    // 2. APPLICATION STATE
+    // =========================================================================
+    const state = {
+      mode: 'explore',
+      scope: 'all',
+      showLabels: true,
+      soundEnabled: true,
+      selectedId: 'RJ',
+      searchQuery: '',
+      mastery: {},
+      bestStreak: 0,
+      mapLoaded: false,
+      mobileMapCollapsed: false,
+      geoFeatures: [],
+      featureCentroids: {},
+      mapQuiz: {
+        promptType: 'state',
+        length: '10',
+        queue: [],
+        index: 0,
+        score: 0,
+        streak: 0,
+        attempts: 0,
+        totalAnswered: 0,
+        answeredCurrent: false,
+        hintShown: false,
+        missedIds: [],
+        correctIds: [],
+        wrongFlashId: null,
+        finished: false
+      },
+      capitalQuiz: {
+        inputType: 'mcq',
+        length: '10',
+        queue: [],
+        index: 0,
+        score: 0,
+        streak: 0,
+        totalAnswered: 0,
+        answeredCurrent: false,
+        options: [],
+        missedIds: [],
+        finished: false
+      },
+      flashcards: {
+        deck: [],
+        index: 0,
+        flipped: false,
+        weakOnly: false
+      }
+    };
+
+    // D3 map references
+    let svg, mapGroup, zoomBehavior, currentProjection, currentPath;
+    let audioCtx = null;
+    let toastTimer = null;
+
+    // =========================================================================
+    // 3. UTILITIES (STORAGE, AUDIO, SPEECH, NORMALIZATION)
+    // =========================================================================
+    function loadProgress() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === 'object') {
+            state.mastery = parsed.mastery || {};
+            state.bestStreak = Number(parsed.bestStreak) || 0;
+          }
+        }
+      } catch (e) {
+        state.mastery = {};
+      }
+    }
+
+    function saveProgress() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          mastery: state.mastery,
+          bestStreak: state.bestStreak
+        }));
+      } catch (e) {
+        // Ignore storage errors in sandboxed frames
+      }
+    }
+
+    function normalizeText(str) {
+      return String(str || '')
+        .toLowerCase()
+        .replace(/&/g, 'and')
+        .replace(/[^a-z0-9]/g, '');
+    }
+
+    function normalizeAnswer(str) {
+      return String(str || '')
+        .toLowerCase()
+        .replace(/&/g, 'and')
+        .replace(/[^a-z0-9\s]/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+    }
+
+    function resolveFeatureId(props) {
+      if (!props) return null;
+      const candidateKeys = ['st_nm', 'ST_NM', 'NAME_1', 'name', 'state', 'State', 'STATE', 'state_name', 'STNAME', 'id'];
+      for (const k of candidateKeys) {
+        if (props[k]) {
+          const norm = normalizeText(props[k]);
+          if (NAME_ALIAS_TO_ID[norm]) return NAME_ALIAS_TO_ID[norm];
+          if (DATA_BY_ID[String(props[k]).toUpperCase()]) return String(props[k]).toUpperCase();
+        }
+      }
+      for (const val of Object.values(props)) {
+        if (typeof val === 'string') {
+          const norm = normalizeText(val);
+          if (NAME_ALIAS_TO_ID[norm]) return NAME_ALIAS_TO_ID[norm];
+        }
+      }
+      return null;
+    }
+
+    function playTone(type) {
+      if (!state.soundEnabled) return;
+      try {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContextClass) return;
+        if (!audioCtx) audioCtx = new AudioContextClass();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const now = audioCtx.currentTime;
+
+        const playNote = (freq, startOffset, duration, gainVal, wave = 'sine') => {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = wave;
+          osc.frequency.setValueAtTime(freq, now + startOffset);
+          gain.gain.setValueAtTime(0.001, now + startOffset);
+          gain.gain.exponentialRampToValueAtTime(gainVal, now + startOffset + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + startOffset + duration);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now + startOffset);
+          osc.stop(now + startOffset + duration + 0.02);
+        };
+
+        if (type === 'correct') {
+          playNote(523.25, 0, 0.14, 0.12);
+          playNote(659.25, 0.09, 0.2, 0.12);
+        } else if (type === 'wrong') {
+          playNote(240, 0, 0.16, 0.1, 'triangle');
+          playNote(195, 0.12, 0.2, 0.1, 'triangle');
+        } else if (type === 'win') {
+          playNote(523.25, 0, 0.15, 0.12);
+          playNote(659.25, 0.1, 0.15, 0.12);
+          playNote(783.99, 0.2, 0.18, 0.12);
+          playNote(1046.5, 0.32, 0.35, 0.14);
+        }
+      } catch (e) {
+        // Ignore audio errors
+      }
+    }
+
+    function speakText(text) {
+      try {
+        if (!('speechSynthesis' in window)) {
+          showToast('Speech synthesis is not supported in this browser.');
+          return;
+        }
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(text);
+        utter.lang = 'en-IN';
+        utter.rate = 0.95;
+        window.speechSynthesis.speak(utter);
+      } catch (e) {
+        // Ignore
+      }
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add('hidden'), 2400);
+    }
+
+    function shuffleArray(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function getScopedItems() {
+      if (state.scope === 'all') return INDIA_DATA;
+      if (state.scope === 'states') return INDIA_DATA.filter(d => d.type === 'State');
+      if (state.scope === 'uts') return INDIA_DATA.filter(d => d.type === 'Union Territory');
+      return INDIA_DATA.filter(d => d.region === state.scope);
+    }
+
+    function recordMastery(id, isCorrect) {
+      const entry = state.mastery[id] || { correct: 0, wrong: 0, status: 'learning' };
+      if (isCorrect) {
+        entry.correct += 1;
+        if (entry.correct >= 2) entry.status = 'mastered';
+        else if (entry.status !== 'mastered') entry.status = 'learning';
+      } else {
+        entry.wrong += 1;
+        entry.status = 'learning';
+      }
+      state.mastery[id] = entry;
+      saveProgress();
+      updateMasteryUI();
+    }
+
+    function setMasteryStatus(id, status) {
+      const entry = state.mastery[id] || { correct: 0, wrong: 0, status: 'new' };
+      entry.status = status;
+      if (status === 'mastered' && entry.correct < 2) entry.correct = 2;
+      state.mastery[id] = entry;
+      saveProgress();
+      updateMasteryUI();
+    }
+
+    function getMasteryStatus(id) {
+      return (state.mastery[id] && state.mastery[id].status) || 'new';
+    }
+
+    function updateMasteryUI() {
+      const mastered = INDIA_DATA.filter(d => getMasteryStatus(d.id) === 'mastered').length;
+      const learning = INDIA_DATA.filter(d => getMasteryStatus(d.id) === 'learning').length;
+      const remaining = INDIA_DATA.length - mastered - learning;
+      const pct = Math.round((mastered / INDIA_DATA.length) * 100);
+
+      document.getElementById('mastery-count-text').textContent = `${mastered} / ${INDIA_DATA.length} Mastered`;
+      document.getElementById('mastery-percent-text').textContent = `${pct}%`;
+      document.getElementById('mastery-bar').style.width = `${pct}%`;
+      document.getElementById('mastery-breakdown').textContent = `${mastered} mastered • ${learning} practicing • ${remaining} remaining`;
+      document.getElementById('best-streak-label').textContent = `Best Streak: ${state.bestStreak}`;
+    }
+
+    // =========================================================================
+    // 4. MAP LOADING & D3 RENDERING
+    // =========================================================================
+    async function loadMapData() {
+      const loadingEl = document.getElementById('map-loading');
+      const errorEl = document.getElementById('map-error');
+      loadingEl.classList.remove('hidden');
+      errorEl.classList.add('hidden');
+
+      let rawMap = null;
+      for (const url of MAP_URLS) {
+        try {
+          const res = await fetch(url);
+          if (!res.ok) continue;
+          const json = await res.json();
+          if (json && (json.objects || json.features)) {
+            rawMap = json;
+            break;
+          }
+        } catch (e) {
+          // Try next URL
+        }
+      }
+
+      if (!rawMap) {
+        loadingEl.classList.add('hidden');
+        errorEl.classList.remove('hidden');
+        return;
+      }
+
+      let geo = null;
+      if (rawMap.type === 'Topology' && rawMap.objects) {
+        const objKeys = Object.keys(rawMap.objects);
+        const primaryKey = objKeys.find(k => /state/i.test(k)) || objKeys.find(k => /india/i.test(k)) || objKeys[0];
+        geo = topojson.feature(rawMap, rawMap.objects[primaryKey]);
+      } else if (rawMap.type === 'FeatureCollection' && Array.isArray(rawMap.features)) {
+        geo = rawMap;
+      }
+
+      if (!geo || !Array.isArray(geo.features)) {
+        loadingEl.classList.add('hidden');
+        errorEl.classList.remove('hidden');
+        return;
+      }
+
+      state.geoFeatures = (geo.features || []).map((f, idx) => {
+        const resolvedId = resolveFeatureId(f.properties);
+        return {
+          ...f,
+          _idx: idx,
+          _stateId: resolvedId
+        };
+      });
+
+      state.mapLoaded = true;
+      loadingEl.classList.add('hidden');
+      renderMap();
+    }
+
+    function renderMap() {
+      if (!state.mapLoaded) return;
+      const wrapper = document.getElementById('map-wrapper');
+      const width = Math.max(wrapper.clientWidth, 320);
+      const height = Math.max(wrapper.clientHeight, 400);
+
+      svg = d3.select('#india-svg');
+      svg.selectAll('*').remove();
+      svg.attr('viewBox', `0 0 ${width} ${height}`);
+
+      const featureCollection = {
+        type: 'FeatureCollection',
+        features: state.geoFeatures
+      };
+
+      currentProjection = d3.geoMercator().fitExtent([[22, 46], [width - 22, height - 36]], featureCollection);
+      currentPath = d3.geoPath().projection(currentProjection);
+
+      mapGroup = svg.append('g').attr('class', 'map-root');
+
+      zoomBehavior = d3.zoom()
+        .scaleExtent([1, 7])
+        .on('zoom', (event) => {
+          mapGroup.attr('transform', event.transform);
+          mapGroup.selectAll('.map-label')
+            .style('font-size', `${Math.max(5.5, 8.5 / Math.sqrt(event.transform.k))}px`);
+        });
+
+      svg.call(zoomBehavior);
+
+      // Compute centroids per canonical stateId (use largest polygon area if multiple)
+      state.featureCentroids = {};
+      const areaById = {};
+      state.geoFeatures.forEach(f => {
+        if (!f._stateId) return;
+        const area = currentPath.area(f);
+        if (!areaById[f._stateId] || area > areaById[f._stateId]) {
+          areaById[f._stateId] = area;
+          const c = currentPath.centroid(f);
+          if (!Number.isNaN(c[0]) && !Number.isNaN(c[1])) {
+            state.featureCentroids[f._stateId] = c;
+          }
+        }
+      });
+
+      // Draw state polygons
+      mapGroup.append('g')
+        .attr('class', 'states-layer')
+        .selectAll('path')
+        .data(state.geoFeatures)
+        .join('path')
+        .attr('class', 'state-path')
+        .attr('data-state-id', d => d._stateId || '')
+        .attr('d', currentPath)
+        .on('mouseenter', (event, d) => handleMapHover(event, d._stateId))
+        .on('mousemove', (event, d) => moveTooltip(event, d._stateId))
+        .on('mouseleave', () => hideTooltip())
+        .on('click', (event, d) => {
+          event.stopPropagation();
+          if (d._stateId) handleMapClick(d._stateId);
+        });
+
+      // Draw small state & UT clickable callout pins with generous mobile touch targets
+      const smallItems = INDIA_DATA.filter(item => item.small && state.featureCentroids[item.id]);
+      const pinsLayer = mapGroup.append('g').attr('class', 'pins-layer');
+      const pinGroups = pinsLayer.selectAll('g')
+        .data(smallItems)
+        .join('g')
+        .attr('transform', d => `translate(${state.featureCentroids[d.id][0]}, ${state.featureCentroids[d.id][1]})`)
+        .on('mouseenter', (event, d) => handleMapHover(event, d.id))
+        .on('mousemove', (event, d) => moveTooltip(event, d.id))
+        .on('mouseleave', () => hideTooltip())
+        .on('click', (event, d) => {
+          event.stopPropagation();
+          handleMapClick(d.id);
+        });
+
+      pinGroups.append('circle')
+        .attr('class', 'pin-hit')
+        .attr('r', 15);
+
+      pinGroups.append('circle')
+        .attr('class', 'callout-dot')
+        .attr('data-pin-id', d => d.id)
+        .attr('r', 5.5);
+
+      // Draw state code labels
+      const labelItems = INDIA_DATA.filter(item => state.featureCentroids[item.id]);
+      mapGroup.append('g')
+        .attr('class', 'labels-layer pointer-events-none')
+        .selectAll('text')
+        .data(labelItems)
+        .join('text')
+        .attr('class', 'map-label')
+        .attr('data-label-id', d => d.id)
+        .attr('x', d => state.featureCentroids[d.id][0])
+        .attr('y', d => state.featureCentroids[d.id][1] + (d.small ? -9 : 3))
+        .attr('text-anchor', 'middle')
+        .style('font-size', '8.5px')
+        .style('font-weight', '700')
+        .style('fill', '#1e293b')
+        .style('paint-order', 'stroke')
+        .style('stroke', '#ffffff')
+        .style('stroke-width', '2.5px')
+        .style('stroke-linejoin', 'round')
+        .text(d => d.id);
+
+      updateMapStyles();
+    }
+
+    function updateMapStyles() {
+      if (!state.mapLoaded || !mapGroup) return;
+      const scopedSet = new Set(getScopedItems().map(d => d.id));
+      const mq = state.mapQuiz;
+      const cq = state.capitalQuiz;
+      const fc = state.flashcards;
+
+      const activeTargetId =
+        state.mode === 'explore' ? state.selectedId :
+        state.mode === 'capital-quiz' && !cq.finished ? (cq.queue[cq.index] && cq.queue[cq.index].id) :
+        state.mode === 'flashcards' ? (fc.deck[fc.index] && fc.deck[fc.index].id) :
+        null;
+
+      const mqCurrentId = (state.mode === 'map-quiz' && !mq.finished && mq.queue[mq.index]) ? mq.queue[mq.index].id : null;
+
+      mapGroup.selectAll('.state-path')
+        .classed('state-pulse-hint', d => {
+          return state.mode === 'map-quiz' && mq.hintShown && !mq.answeredCurrent && d._stateId === mqCurrentId;
+        })
+        .classed('state-flash-wrong', d => {
+          return state.mode === 'map-quiz' && mq.wrongFlashId === d._stateId;
+        })
+        .attr('fill', d => {
+          const id = d._stateId;
+          if (!id) return '#e2e8f0';
+          const inScope = scopedSet.has(id);
+
+          if (state.mode === 'explore') {
+            if (id === state.selectedId) return '#f59e0b';
+            if (!inScope) return '#eef2f6';
+            if (getMasteryStatus(id) === 'mastered') return '#34d399';
+            return '#dbeafe';
+          }
+
+          if (state.mode === 'map-quiz') {
+            if (!inScope) return '#eef2f6';
+            if (mq.answeredCurrent && id === mqCurrentId) return '#10b981';
+            if (mq.correctIds.includes(id)) return '#6ee7b7';
+            if (mq.missedIds.includes(id)) return '#fecaca';
+            return '#dbeafe';
+          }
+
+          if (state.mode === 'capital-quiz' || state.mode === 'flashcards') {
+            if (id === activeTargetId) return '#f59e0b';
+            if (!inScope) return '#eef2f6';
+            return '#e2e8f0';
+          }
+
+          return '#dbeafe';
+        })
+        .attr('stroke', d => {
+          const id = d._stateId;
+          if (id === activeTargetId) return '#b45309';
+          if (state.mode === 'map-quiz' && mq.answeredCurrent && id === mqCurrentId) return '#047857';
+          return scopedSet.has(id) ? '#64748b' : '#cbd5e1';
+        })
+        .attr('stroke-width', d => {
+          const id = d._stateId;
+          if (id === activeTargetId) return 1.8;
+          if (state.mode === 'map-quiz' && mq.answeredCurrent && id === mqCurrentId) return 2;
+          return 0.8;
+        })
+        .attr('opacity', d => {
+          const id = d._stateId;
+          if (!id) return 0.5;
+          return scopedSet.has(id) || id === activeTargetId ? 1 : 0.45;
+        });
+
+      // Style callout pins for small states & UTs
+      mapGroup.selectAll('.callout-dot')
+        .attr('fill', d => {
+          const id = d.id;
+          if (id === activeTargetId) return '#d97706';
+          if (state.mode === 'map-quiz' && mq.answeredCurrent && id === mqCurrentId) return '#059669';
+          if (state.mode === 'map-quiz' && mq.hintShown && !mq.answeredCurrent && id === mqCurrentId) return '#f59e0b';
+          if (state.mode === 'map-quiz' && mq.correctIds.includes(id)) return '#10b981';
+          if (state.mode === 'explore' && getMasteryStatus(id) === 'mastered') return '#10b981';
+          return '#0d9488';
+        })
+        .attr('stroke', '#ffffff')
+        .attr('stroke-width', d => (d.id === activeTargetId ? 2.4 : 1.5))
+        .attr('r', d => (d.id === activeTargetId ? 7.5 : 5.5))
+        .attr('opacity', d => (scopedSet.has(d.id) || d.id === activeTargetId ? 1 : 0.25));
+
+      // Labels visibility: only shown in Explore mode when showLabels is true
+      const labelsVisible = state.mode === 'explore' && state.showLabels;
+      mapGroup.selectAll('.map-label')
+        .style('display', d => (labelsVisible && scopedSet.has(d.id) ? 'block' : 'none'));
+
+      updateMapBanner();
+    }
+
+    function updateMapBanner() {
+      const banner = document.getElementById('map-banner');
+      const labelEl = document.getElementById('map-banner-label');
+      const targetEl = document.getElementById('map-banner-target');
+
+      if (state.mode === 'map-quiz' && !state.mapQuiz.finished && state.mapQuiz.queue[state.mapQuiz.index]) {
+        const item = state.mapQuiz.queue[state.mapQuiz.index];
+        banner.classList.remove('hidden');
+        if (state.mapQuiz.promptType === 'capital') {
+          labelEl.textContent = 'Find the State / UT with Capital';
+          targetEl.textContent = item.capital;
+        } else {
+          labelEl.textContent = 'Locate on Map';
+          targetEl.textContent = item.name;
+        }
+      } else {
+        banner.classList.add('hidden');
+      }
+    }
+
+    function handleMapHover(event, id) {
+      if (!id || !DATA_BY_ID[id]) return;
+      if (state.mode !== 'explore') return; // Never spoil answers during quizzes or flashcards
+      const item = DATA_BY_ID[id];
+      const tip = document.getElementById('map-tooltip');
+      document.getElementById('tooltip-name').textContent = item.name;
+      document.getElementById('tooltip-capital').textContent = `Capital: ${item.capital}`;
+      document.getElementById('tooltip-meta').textContent = `${item.type} • ${item.region}`;
+      tip.classList.remove('hidden');
+      moveTooltip(event, id);
+    }
+
+    function moveTooltip(event, id) {
+      if (state.mode !== 'explore' || !id) return;
+      const wrapper = document.getElementById('map-wrapper');
+      const rect = wrapper.getBoundingClientRect();
+      const tip = document.getElementById('map-tooltip');
+      let left = event.clientX - rect.left + 14;
+      let top = event.clientY - rect.top - 12;
+      if (left + 210 > rect.width) left = event.clientX - rect.left - 215;
+      if (top < 8) top = 8;
+      if (top + 80 > rect.height) top = rect.height - 84;
+      tip.style.left = `${left}px`;
+      tip.style.top = `${top}px`;
+    }
+
+    function hideTooltip() {
+      document.getElementById('map-tooltip').classList.add('hidden');
+    }
+
+    function handleMapClick(id) {
+      if (!DATA_BY_ID[id]) return;
+      if (state.mode === 'explore') {
+        state.selectedId = id;
+        renderExploreDetail();
+        renderExploreList();
+        updateMapStyles();
+      } else if (state.mode === 'map-quiz') {
+        submitMapQuizClick(id);
+      }
+    }
+
+    function zoomMapBy(factor) {
+      if (!svg || !zoomBehavior) return;
+      svg.transition().duration(250).call(zoomBehavior.scaleBy, factor);
+    }
+
+    function resetMapZoom() {
+      if (!svg || !zoomBehavior) return;
+      svg.transition().duration(300).call(zoomBehavior.transform, d3.zoomIdentity);
+    }
+
+    // =========================================================================
+    // 5. MODE SWITCHING & SCOPE MANAGEMENT
+    // =========================================================================
+    function setMode(newMode) {
+      state.mode = newMode;
+      hideTooltip();
+
+      document.querySelectorAll('.mode-tab').forEach(btn => {
+        const active = btn.dataset.mode === newMode;
+        btn.classList.toggle('bg-white', active);
+        btn.classList.toggle('text-teal-700', active);
+        btn.classList.toggle('shadow-xs', active);
+        btn.classList.toggle('text-slate-600', !active);
+        btn.classList.toggle('hover:text-slate-900', !active);
+      });
+
+      document.querySelectorAll('.mode-panel').forEach(panel => {
+        panel.classList.add('hidden');
+        panel.classList.remove('flex');
+      });
+      const activePanel = document.getElementById(`panel-${newMode}`);
+      if (activePanel) {
+        activePanel.classList.remove('hidden');
+        activePanel.classList.add('flex');
+      }
+
+      // Labels toggle button is relevant in Explore mode
+      const labelBtn = document.getElementById('btn-toggle-labels');
+      labelBtn.classList.toggle('hidden', newMode !== 'explore');
+
+      // Mobile context bars
+      const mobExploreBar = document.getElementById('mobile-explore-bar');
+      if (mobExploreBar) mobExploreBar.classList.toggle('hidden', newMode !== 'explore');
+      const mobMqBar = document.getElementById('mobile-mq-bar');
+      if (mobMqBar) mobMqBar.classList.toggle('hidden', newMode !== 'map-quiz');
+
+      // Auto-expand map when switching to Explore or Find on Map
+      if ((newMode === 'explore' || newMode === 'map-quiz') && state.mobileMapCollapsed) {
+        setMobileMapCollapsed(false);
+      }
+
+      if (newMode === 'explore') {
+        renderExploreDetail();
+        renderExploreList();
+      } else if (newMode === 'map-quiz') {
+        if (state.mapQuiz.queue.length === 0 || state.mapQuiz.finished) {
+          startMapQuiz();
+        } else {
+          renderMapQuizUI();
+        }
+      } else if (newMode === 'capital-quiz') {
+        if (state.capitalQuiz.queue.length === 0 || state.capitalQuiz.finished) {
+          startCapitalQuiz();
+        } else {
+          renderCapitalQuizUI();
+        }
+      } else if (newMode === 'flashcards') {
+        buildFlashcardDeck();
+      }
+
+      updateMapStyles();
+    }
+
+    function handleScopeChange(newScope) {
+      state.scope = newScope;
+      const items = getScopedItems();
+      document.getElementById('map-scope-summary').textContent = `Showing ${items.length} ${items.length === 1 ? 'territory' : 'territories'}`;
+
+      if (!items.some(i => i.id === state.selectedId) && items.length > 0) {
+        state.selectedId = items[0].id;
+      }
+
+      if (state.mode === 'explore') {
+        renderExploreDetail();
+        renderExploreList();
+      } else if (state.mode === 'map-quiz') {
+        startMapQuiz();
+      } else if (state.mode === 'capital-quiz') {
+        startCapitalQuiz();
+      } else if (state.mode === 'flashcards') {
+        buildFlashcardDeck();
+      }
+
+      updateMapStyles();
+    }
+
+    // =========================================================================
+    // 6. EXPLORE MODE
+    // =========================================================================
+    function renderExploreDetail() {
+      const item = DATA_BY_ID[state.selectedId] || INDIA_DATA[0];
+      document.getElementById('detail-code').textContent = item.id;
+      document.getElementById('detail-type').textContent = item.type;
+      document.getElementById('detail-region').textContent = item.region;
+      document.getElementById('detail-name').textContent = item.name;
+      document.getElementById('detail-capital').textContent = item.capital;
+      const mobName = document.getElementById('mobile-bar-name');
+      const mobCap = document.getElementById('mobile-bar-capital');
+      if (mobName) mobName.textContent = `${item.name} (${item.id})`;
+      if (mobCap) mobCap.textContent = `Capital: ${item.capital}`;
+
+      const noteEl = document.getElementById('detail-note');
+      if (item.note) {
+        noteEl.textContent = item.note;
+        noteEl.classList.remove('hidden');
+      } else {
+        noteEl.classList.add('hidden');
+      }
+
+      const status = getMasteryStatus(item.id);
+      const labelEl = document.getElementById('detail-mastery-label');
+      const btnEl = document.getElementById('btn-toggle-mastered');
+
+      if (status === 'mastered') {
+        labelEl.textContent = 'Mastered';
+        labelEl.className = 'font-semibold text-emerald-700';
+        btnEl.textContent = 'Unmark Mastered';
+      } else if (status === 'learning') {
+        labelEl.textContent = 'Practicing';
+        labelEl.className = 'font-semibold text-amber-700';
+        btnEl.textContent = 'Mark as Mastered';
+      } else {
+        labelEl.textContent = 'Not practiced yet';
+        labelEl.className = 'font-semibold text-slate-600';
+        btnEl.textContent = 'Mark as Mastered';
+      }
+    }
+
+    function renderExploreList() {
+      const listEl = document.getElementById('explore-list');
+      const query = state.searchQuery.trim().toLowerCase();
+      const items = getScopedItems().filter(item => {
+        if (!query) return true;
+        return (
+          item.name.toLowerCase().includes(query) ||
+          item.capital.toLowerCase().includes(query) ||
+          item.id.toLowerCase().includes(query)
+        );
+      });
+
+      if (items.length === 0) {
+        listEl.innerHTML = `<div class="p-6 text-center text-xs text-slate-500">No matching states or union territories in this scope.</div>`;
+        return;
+      }
+
+      listEl.innerHTML = items.map(item => {
+        const selected = item.id === state.selectedId;
+        const status = getMasteryStatus(item.id);
+        const dotColor = status === 'mastered' ? 'bg-emerald-500' : status === 'learning' ? 'bg-amber-400' : 'bg-slate-300';
+        return `
+          <button type="button" data-select-id="${item.id}" class="explore-row w-full text-left px-3.5 py-2.5 flex items-center justify-between gap-2 transition ${selected ? 'bg-amber-50/90' : 'hover:bg-slate-50'}">
+            <div class="min-w-0">
+              <div class="flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full ${dotColor} shrink-0"></span>
+                <span class="text-xs sm:text-sm font-semibold text-slate-900 truncate">${item.name}</span>
+                ${item.type === 'Union Territory' ? '<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 shrink-0">UT</span>' : ''}
+              </div>
+              <div class="text-xs text-slate-500 pl-4 truncate">${item.capital}</div>
+            </div>
+            <span class="text-[11px] font-bold text-slate-400 shrink-0">${item.id}</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // 7. FIND ON MAP QUIZ
+    // =========================================================================
+    function startMapQuiz(customItems = null) {
+      const pool = customItems && customItems.length > 0 ? customItems : getScopedItems();
+      const shuffled = shuffleArray(pool);
+      const lenVal = state.mapQuiz.length;
+      const limit = lenVal === 'all' ? shuffled.length : Math.min(Number(lenVal), shuffled.length);
+
+      state.mapQuiz.queue = shuffled.slice(0, limit);
+      state.mapQuiz.index = 0;
+      state.mapQuiz.score = 0;
+      state.mapQuiz.streak = 0;
+      state.mapQuiz.attempts = 0;
+      state.mapQuiz.totalAnswered = 0;
+      state.mapQuiz.answeredCurrent = false;
+      state.mapQuiz.hintShown = false;
+      state.mapQuiz.missedIds = [];
+      state.mapQuiz.correctIds = [];
+      state.mapQuiz.wrongFlashId = null;
+      state.mapQuiz.finished = false;
+
+      document.getElementById('mq-active-box').classList.remove('hidden');
+      document.getElementById('mq-summary-box').classList.add('hidden');
+      renderMapQuizUI();
+      updateMapStyles();
+    }
+
+    function renderMapQuizUI() {
+      const mq = state.mapQuiz;
+      if (mq.finished || mq.queue.length === 0) return;
+
+      const current = mq.queue[mq.index];
+      const total = mq.queue.length;
+      const pct = Math.round((mq.index / total) * 100);
+      const acc = mq.totalAnswered > 0 ? Math.round((mq.score / mq.totalAnswered) * 100) : 100;
+
+      document.getElementById('mq-progress-badge').textContent = `Q ${mq.index + 1} / ${total}`;
+      document.getElementById('mq-progress-bar').style.width = `${pct}%`;
+      document.getElementById('mq-score').textContent = String(mq.score);
+      document.getElementById('mq-streak').textContent = String(mq.streak);
+      document.getElementById('mq-accuracy').textContent = `${acc}%`;
+
+      if (mq.promptType === 'capital') {
+        document.getElementById('mq-instruction').textContent = 'Click the State / UT whose capital is';
+        document.getElementById('mq-target-text').textContent = current.capital;
+      } else {
+        document.getElementById('mq-instruction').textContent = 'Click this State / UT on the map';
+        document.getElementById('mq-target-text').textContent = current.name;
+      }
+
+      const subhint = document.getElementById('mq-subhint');
+      if (mq.hintShown) {
+        subhint.textContent = `Hint: ${current.type} in ${current.region} India (pulsing in amber on the map)`;
+        subhint.classList.remove('hidden');
+      } else {
+        subhint.classList.add('hidden');
+      }
+
+      document.getElementById('btn-mq-hint').classList.toggle('hidden', mq.answeredCurrent);
+      document.getElementById('btn-mq-skip').classList.toggle('hidden', mq.answeredCurrent);
+      document.getElementById('btn-mq-next').classList.toggle('hidden', !mq.answeredCurrent);
+      const mobHint = document.getElementById('btn-mobile-mq-hint');
+      const mobSkip = document.getElementById('btn-mobile-mq-skip');
+      const mobNext = document.getElementById('btn-mobile-mq-next');
+      if (mobHint) mobHint.classList.toggle('hidden', mq.answeredCurrent);
+      if (mobSkip) mobSkip.classList.toggle('hidden', mq.answeredCurrent);
+      if (mobNext) mobNext.classList.toggle('hidden', !mq.answeredCurrent);
+    }
+
+    function submitMapQuizClick(clickedId) {
+      const mq = state.mapQuiz;
+      if (mq.finished || mq.answeredCurrent || !mq.queue[mq.index]) return;
+
+      const target = mq.queue[mq.index];
+      const clicked = DATA_BY_ID[clickedId];
+      const fb = document.getElementById('mq-feedback');
+
+      if (clickedId === target.id) {
+        mq.answeredCurrent = true;
+        mq.totalAnswered += 1;
+        const firstTry = mq.attempts === 0 && !mq.hintShown;
+        if (firstTry) {
+          mq.score += 1;
+          mq.streak += 1;
+          if (mq.streak > state.bestStreak) {
+            state.bestStreak = mq.streak;
+            saveProgress();
+          }
+          mq.correctIds.push(target.id);
+          recordMastery(target.id, true);
+        } else {
+          mq.streak = 0;
+          if (!mq.missedIds.includes(target.id)) mq.missedIds.push(target.id);
+          recordMastery(target.id, false);
+        }
+
+        playTone('correct');
+        fb.className = 'p-3 rounded-xl text-xs sm:text-sm font-medium mb-3 bg-emerald-50 border border-emerald-200 text-emerald-900';
+        fb.innerHTML = `<strong>Correct!</strong> ${target.name} — Capital: <strong>${target.capital}</strong>`;
+        fb.classList.remove('hidden');
+        renderMapQuizUI();
+        updateMapStyles();
+      } else {
+        mq.attempts += 1;
+        mq.streak = 0;
+        mq.wrongFlashId = clickedId;
+        playTone('wrong');
+
+        if (mq.attempts >= 2) {
+          mq.hintShown = true;
+        }
+
+        fb.className = 'p-3 rounded-xl text-xs sm:text-sm font-medium mb-3 bg-rose-50 border border-rose-200 text-rose-900';
+        fb.innerHTML = `That's <strong>${clicked.name}</strong> (${clicked.capital}). ${mq.attempts >= 2 ? 'Look for the pulsing amber highlight!' : 'Try again!'}`;
+        fb.classList.remove('hidden');
+        renderMapQuizUI();
+        updateMapStyles();
+
+        setTimeout(() => {
+          mq.wrongFlashId = null;
+          updateMapStyles();
+        }, 850);
+      }
+    }
+
+    function revealAndSkipMapQuiz() {
+      const mq = state.mapQuiz;
+      if (mq.finished || mq.answeredCurrent || !mq.queue[mq.index]) return;
+      const target = mq.queue[mq.index];
+      mq.answeredCurrent = true;
+      mq.totalAnswered += 1;
+      mq.streak = 0;
+      if (!mq.missedIds.includes(target.id)) mq.missedIds.push(target.id);
+      recordMastery(target.id, false);
+
+      const fb = document.getElementById('mq-feedback');
+      fb.className = 'p-3 rounded-xl text-xs sm:text-sm font-medium mb-3 bg-amber-50 border border-amber-200 text-amber-900';
+      fb.innerHTML = `Revealed: <strong>${target.name}</strong> (Capital: ${target.capital}) is highlighted in green on the map.`;
+      fb.classList.remove('hidden');
+      renderMapQuizUI();
+      updateMapStyles();
+    }
+
+    function nextMapQuizQuestion() {
+      const mq = state.mapQuiz;
+      document.getElementById('mq-feedback').classList.add('hidden');
+      mq.index += 1;
+      mq.attempts = 0;
+      mq.answeredCurrent = false;
+      mq.hintShown = false;
+
+      if (mq.index >= mq.queue.length) {
+        finishMapQuiz();
+      } else {
+        renderMapQuizUI();
+        updateMapStyles();
+      }
+    }
+
+    function finishMapQuiz() {
+      const mq = state.mapQuiz;
+      mq.finished = true;
+      document.getElementById('mq-active-box').classList.add('hidden');
+      document.getElementById('mq-summary-box').classList.remove('hidden');
+      document.getElementById('mq-progress-badge').textContent = 'Completed';
+
+      const total = mq.queue.length;
+      const pct = total > 0 ? Math.round((mq.score / total) * 100) : 0;
+      document.getElementById('mq-summary-stats').textContent = `First-try accuracy: ${mq.score} / ${total} (${pct}%)`;
+
+      const missedBox = document.getElementById('mq-missed-list');
+      const retryMissedBtn = document.getElementById('btn-mq-practice-missed');
+
+      if (mq.missedIds.length > 0) {
+        retryMissedBtn.classList.remove('hidden');
+        missedBox.innerHTML = `
+          <p class="text-xs font-bold text-slate-600 mb-1.5">Needs Review (${mq.missedIds.length}):</p>
+          <div class="space-y-1">
+            ${mq.missedIds.map(id => {
+              const item = DATA_BY_ID[id];
+              return `<div class="px-2.5 py-1.5 rounded-lg bg-rose-50 text-xs flex justify-between"><span class="font-semibold text-slate-800">${item.name}</span><span class="text-slate-600">${item.capital}</span></div>`;
+            }).join('')}
+          </div>
+        `;
+      } else {
+        retryMissedBtn.classList.add('hidden');
+        missedBox.innerHTML = `<p class="text-xs font-semibold text-emerald-700 text-center">Zero mistakes — outstanding geography work!</p>`;
+      }
+
+      if (pct >= 80) {
+        playTone('win');
+        if (typeof confetti === 'function') {
+          confetti({ particleCount: 70, spread: 60, origin: { y: 0.6 } });
+        }
+      }
+      updateMapStyles();
+    }
+
+    // =========================================================================
+    // 8. CAPITALS QUIZ
+    // =========================================================================
+    function startCapitalQuiz(customItems = null) {
+      const pool = customItems && customItems.length > 0 ? customItems : getScopedItems();
+      const shuffled = shuffleArray(pool);
+      const lenVal = state.capitalQuiz.length;
+      const limit = lenVal === 'all' ? shuffled.length : Math.min(Number(lenVal), shuffled.length);
+
+      state.capitalQuiz.queue = shuffled.slice(0, limit);
+      state.capitalQuiz.index = 0;
+      state.capitalQuiz.score = 0;
+      state.capitalQuiz.streak = 0;
+      state.capitalQuiz.totalAnswered = 0;
+      state.capitalQuiz.answeredCurrent = false;
+      state.capitalQuiz.missedIds = [];
+      state.capitalQuiz.finished = false;
+
+      document.getElementById('cq-active-box').classList.remove('hidden');
+      document.getElementById('cq-summary-box').classList.add('hidden');
+      prepareCapitalQuestion();
+    }
+
+    function prepareCapitalQuestion() {
+      const cq = state.capitalQuiz;
+      if (cq.index >= cq.queue.length) {
+        finishCapitalQuiz();
+        return;
+      }
+
+      const current = cq.queue[cq.index];
+      cq.answeredCurrent = false;
+
+      // Build 4 unique capital choices
+      const otherCapitals = shuffleArray(
+        INDIA_DATA.filter(d => d.capital !== current.capital).map(d => d.capital)
+      );
+      const uniqueDistractors = [];
+      for (const cap of otherCapitals) {
+        if (!uniqueDistractors.includes(cap)) uniqueDistractors.push(cap);
+        if (uniqueDistractors.length === 3) break;
+      }
+      cq.options = shuffleArray([current.capital, ...uniqueDistractors]);
+
+      document.getElementById('cq-feedback').classList.add('hidden');
+      document.getElementById('btn-cq-next').classList.add('hidden');
+      const inputEl = document.getElementById('cq-type-input');
+      inputEl.value = '';
+      inputEl.disabled = false;
+      document.getElementById('btn-cq-submit').disabled = false;
+
+      renderCapitalQuizUI();
+      updateMapStyles();
+    }
+
+    function renderCapitalQuizUI() {
+      const cq = state.capitalQuiz;
+      if (cq.finished || !cq.queue[cq.index]) return;
+
+      const current = cq.queue[cq.index];
+      const total = cq.queue.length;
+      const pct = Math.round((cq.index / total) * 100);
+      const acc = cq.totalAnswered > 0 ? Math.round((cq.score / cq.totalAnswered) * 100) : 100;
+
+      document.getElementById('cq-progress-badge').textContent = `Q ${cq.index + 1} / ${total}`;
+      document.getElementById('cq-progress-bar').style.width = `${pct}%`;
+      document.getElementById('cq-score').textContent = String(cq.score);
+      document.getElementById('cq-streak').textContent = String(cq.streak);
+      document.getElementById('cq-accuracy').textContent = `${acc}%`;
+
+      document.getElementById('cq-state-name').textContent = current.name;
+      document.getElementById('cq-state-meta').textContent = `${current.type} • ${current.region} India`;
+
+      const mcqBox = document.getElementById('cq-mcq-container');
+      const typeBox = document.getElementById('cq-type-container');
+
+      if (cq.inputType === 'mcq') {
+        mcqBox.classList.remove('hidden');
+        typeBox.classList.add('hidden');
+        mcqBox.innerHTML = cq.options.map((opt, idx) => `
+          <button type="button" data-option="${opt.replace(/"/g, '&quot;')}" ${cq.answeredCurrent ? 'disabled' : ''} class="cq-option-btn min-h-[46px] p-3 rounded-xl border border-slate-200 bg-slate-50 hover:bg-teal-50 hover:border-teal-300 active:bg-teal-100 text-left text-sm font-semibold text-slate-800 transition">
+            <span class="inline-block w-5 text-slate-400 font-bold">${String.fromCharCode(65 + idx)}.</span> ${opt}
+          </button>
+        `).join('');
+      } else {
+        mcqBox.classList.add('hidden');
+        typeBox.classList.remove('hidden');
+        if (!cq.answeredCurrent) {
+          setTimeout(() => document.getElementById('cq-type-input').focus(), 40);
+        }
+      }
+    }
+
+    function evaluateCapitalAnswer(userAnswer, clickedBtn = null) {
+      const cq = state.capitalQuiz;
+      if (cq.finished || cq.answeredCurrent || !cq.queue[cq.index]) return;
+
+      const current = cq.queue[cq.index];
+      const normUser = normalizeAnswer(userAnswer);
+      const isCorrect =
+        normUser === normalizeAnswer(current.capital) ||
+        current.accepts.some(acc => normalizeAnswer(acc) === normUser);
+
+      cq.answeredCurrent = true;
+      cq.totalAnswered += 1;
+
+      const fb = document.getElementById('cq-feedback');
+      if (isCorrect) {
+        cq.score += 1;
+        cq.streak += 1;
+        if (cq.streak > state.bestStreak) {
+          state.bestStreak = cq.streak;
+          saveProgress();
+        }
+        recordMastery(current.id, true);
+        playTone('correct');
+        fb.className = 'p-3 rounded-xl text-xs sm:text-sm font-medium mb-3 bg-emerald-50 border border-emerald-200 text-emerald-900';
+        fb.innerHTML = `<strong>Correct!</strong> The capital of ${current.name} is <strong>${current.capital}</strong>.${current.note ? ` <span class="text-emerald-700">(${current.note})</span>` : ''}`;
+      } else {
+        cq.streak = 0;
+        if (!cq.missedIds.includes(current.id)) cq.missedIds.push(current.id);
+        recordMastery(current.id, false);
+        playTone('wrong');
+        fb.className = 'p-3 rounded-xl text-xs sm:text-sm font-medium mb-3 bg-rose-50 border border-rose-200 text-rose-900';
+        fb.innerHTML = `Not quite — the capital of ${current.name} is <strong>${current.capital}</strong>.${current.note ? ` <span class="text-rose-700">(${current.note})</span>` : ''}`;
+      }
+      fb.classList.remove('hidden');
+
+      if (cq.inputType === 'mcq') {
+        document.querySelectorAll('.cq-option-btn').forEach(btn => {
+          btn.disabled = true;
+          const val = btn.dataset.option;
+          if (val === current.capital) {
+            btn.classList.remove('bg-slate-50', 'border-slate-200');
+            btn.classList.add('bg-emerald-100', 'border-emerald-500', 'text-emerald-950');
+          } else if (clickedBtn && btn === clickedBtn && !isCorrect) {
+            btn.classList.remove('bg-slate-50', 'border-slate-200');
+            btn.classList.add('bg-rose-100', 'border-rose-400', 'text-rose-950');
+          }
+        });
+      } else {
+        document.getElementById('cq-type-input').disabled = true;
+        document.getElementById('btn-cq-submit').disabled = true;
+      }
+
+      const acc = Math.round((cq.score / cq.totalAnswered) * 100);
+      document.getElementById('cq-score').textContent = String(cq.score);
+      document.getElementById('cq-streak').textContent = String(cq.streak);
+      document.getElementById('cq-accuracy').textContent = `${acc}%`;
+      document.getElementById('btn-cq-next').classList.remove('hidden');
+    }
+
+    function finishCapitalQuiz() {
+      const cq = state.capitalQuiz;
+      cq.finished = true;
+      document.getElementById('cq-active-box').classList.add('hidden');
+      document.getElementById('cq-summary-box').classList.remove('hidden');
+      document.getElementById('cq-progress-badge').textContent = 'Completed';
+
+      const total = cq.queue.length;
+      const pct = total > 0 ? Math.round((cq.score / total) * 100) : 0;
+      document.getElementById('cq-summary-stats').textContent = `Score: ${cq.score} / ${total} (${pct}%)`;
+
+      const missedBox = document.getElementById('cq-missed-list');
+      const retryBtn = document.getElementById('btn-cq-practice-missed');
+
+      if (cq.missedIds.length > 0) {
+        retryBtn.classList.remove('hidden');
+        missedBox.innerHTML = `
+          <p class="text-xs font-bold text-slate-600 mb-1.5">Capitals to Review (${cq.missedIds.length}):</p>
+          <div class="space-y-1">
+            ${cq.missedIds.map(id => {
+              const item = DATA_BY_ID[id];
+              return `<div class="px-2.5 py-1.5 rounded-lg bg-rose-50 text-xs flex justify-between"><span class="font-semibold text-slate-800">${item.name}</span><span class="text-slate-600">${item.capital}</span></div>`;
+            }).join('')}
+          </div>
+        `;
+      } else {
+        retryBtn.classList.add('hidden');
+        missedBox.innerHTML = `<p class="text-xs font-semibold text-emerald-700 text-center">Perfect score! You nailed every capital.</p>`;
+      }
+
+      if (pct >= 80) {
+        playTone('win');
+        if (typeof confetti === 'function') {
+          confetti({ particleCount: 70, spread: 60, origin: { y: 0.6 } });
+        }
+      }
+      updateMapStyles();
+    }
+
+    // =========================================================================
+    // 9. FLASHCARDS MODE
+    // =========================================================================
+    function buildFlashcardDeck(shuffle = false) {
+      let pool = getScopedItems();
+      if (state.flashcards.weakOnly) {
+        const weak = pool.filter(d => getMasteryStatus(d.id) !== 'mastered');
+        if (weak.length > 0) {
+          pool = weak;
+        } else {
+          state.flashcards.weakOnly = false;
+          showToast('All territories in this scope are mastered! Showing full deck.');
+        }
+      }
+      state.flashcards.deck = shuffle ? shuffleArray(pool) : [...pool];
+      state.flashcards.index = 0;
+      state.flashcards.flipped = false;
+      renderFlashcard();
+      updateMapStyles();
+    }
+
+    function renderFlashcard() {
+      const fc = state.flashcards;
+      const weakBtn = document.getElementById('btn-fc-weak-only');
+      weakBtn.textContent = `Weak Spots Only: ${fc.weakOnly ? 'On' : 'Off'}`;
+      weakBtn.classList.toggle('bg-amber-50', fc.weakOnly);
+      weakBtn.classList.toggle('border-amber-300', fc.weakOnly);
+      weakBtn.classList.toggle('text-amber-900', fc.weakOnly);
+
+      if (fc.deck.length === 0) return;
+      const item = fc.deck[fc.index];
+      document.getElementById('fc-counter').textContent = `Card ${fc.index + 1} of ${fc.deck.length}`;
+      document.getElementById('fc-front-badge').textContent = `${item.type} • ${item.region}`;
+      document.getElementById('fc-front-name').textContent = item.name;
+      document.getElementById('fc-back-capital').textContent = item.capital;
+      document.getElementById('fc-back-note').textContent = item.note || `${item.name} (${item.id})`;
+
+      document.getElementById('fc-card-inner').classList.toggle('is-flipped', fc.flipped);
+    }
+
+    function flipFlashcard() {
+      state.flashcards.flipped = !state.flashcards.flipped;
+      document.getElementById('fc-card-inner').classList.toggle('is-flipped', state.flashcards.flipped);
+    }
+
+    function stepFlashcard(delta) {
+      const fc = state.flashcards;
+      if (fc.deck.length === 0) return;
+      fc.index = (fc.index + delta + fc.deck.length) % fc.deck.length;
+      fc.flipped = false;
+      renderFlashcard();
+      updateMapStyles();
+    }
+
+    // =========================================================================
+    // 10. EVENT LISTENERS & INITIALIZATION
+    // =========================================================================
+    function bindEvents() {
+      // Mode tabs
+      document.querySelectorAll('.mode-tab').forEach(btn => {
+        btn.addEventListener('click', () => setMode(btn.dataset.mode));
+      });
+
+      // Scope selector
+      document.getElementById('scope-select').addEventListener('change', e => {
+        handleScopeChange(e.target.value);
+      });
+
+      // Labels toggle
+      document.getElementById('btn-toggle-labels').addEventListener('click', () => {
+        state.showLabels = !state.showLabels;
+        document.getElementById('label-toggle-text').textContent = `Labels: ${state.showLabels ? 'On' : 'Off'}`;
+        updateMapStyles();
+      });
+
+      // Zoom controls
+      document.getElementById('btn-zoom-in').addEventListener('click', () => zoomMapBy(1.4));
+      document.getElementById('btn-zoom-out').addEventListener('click', () => zoomMapBy(0.7));
+      document.getElementById('btn-zoom-reset').addEventListener('click', () => resetMapZoom());
+      document.getElementById('btn-retry-map').addEventListener('click', () => loadMapData());
+
+      // Sound toggle
+      document.getElementById('btn-sound-toggle').addEventListener('click', () => {
+        state.soundEnabled = !state.soundEnabled;
+        const icon = document.getElementById('icon-sound');
+        icon.setAttribute('data-lucide', state.soundEnabled ? 'volume-2' : 'volume-x');
+        if (window.lucide) window.lucide.createIcons();
+        showToast(state.soundEnabled ? 'Sound effects on' : 'Sound effects muted');
+      });
+
+      // Reset modal
+      const modal = document.getElementById('reset-modal');
+      document.getElementById('btn-reset-open').addEventListener('click', () => modal.classList.remove('hidden'));
+      document.getElementById('btn-reset-cancel').addEventListener('click', () => modal.classList.add('hidden'));
+      document.getElementById('btn-reset-confirm').addEventListener('click', () => {
+        state.mastery = {};
+        state.bestStreak = 0;
+        saveProgress();
+        updateMasteryUI();
+        renderExploreDetail();
+        renderExploreList();
+        updateMapStyles();
+        modal.classList.add('hidden');
+        showToast('Progress reset!');
+      });
+
+      // Explore panel controls
+      document.getElementById('btn-speak-detail').addEventListener('click', () => {
+        const item = DATA_BY_ID[state.selectedId];
+        if (item) speakText(`${item.name}. Capital: ${item.capital}.`);
+      });
+
+      document.getElementById('btn-toggle-mastered').addEventListener('click', () => {
+        const current = getMasteryStatus(state.selectedId);
+        setMasteryStatus(state.selectedId, current === 'mastered' ? 'learning' : 'mastered');
+        renderExploreDetail();
+        renderExploreList();
+        updateMapStyles();
+      });
+
+      document.getElementById('explore-search').addEventListener('input', e => {
+        state.searchQuery = e.target.value;
+        renderExploreList();
+      });
+
+      document.getElementById('btn-random-explore').addEventListener('click', () => {
+        const pool = getScopedItems();
+        if (pool.length === 0) return;
+        const pick = pool[Math.floor(Math.random() * pool.length)];
+        state.selectedId = pick.id;
+        renderExploreDetail();
+        renderExploreList();
+        updateMapStyles();
+      });
+
+      document.getElementById('explore-list').addEventListener('click', e => {
+        const btn = e.target.closest('.explore-row');
+        if (!btn) return;
+        state.selectedId = btn.dataset.selectId;
+        renderExploreDetail();
+        renderExploreList();
+        updateMapStyles();
+      });
+
+      // Find on Map Quiz controls
+      document.getElementById('mq-prompt-type').addEventListener('change', e => {
+        state.mapQuiz.promptType = e.target.value;
+        startMapQuiz();
+      });
+      document.getElementById('mq-length').addEventListener('change', e => {
+        state.mapQuiz.length = e.target.value;
+        startMapQuiz();
+      });
+      document.getElementById('btn-mq-hint').addEventListener('click', () => {
+        state.mapQuiz.hintShown = true;
+        renderMapQuizUI();
+        updateMapStyles();
+      });
+      document.getElementById('btn-mq-skip').addEventListener('click', () => revealAndSkipMapQuiz());
+      document.getElementById('btn-mq-next').addEventListener('click', () => nextMapQuizQuestion());
+      document.getElementById('btn-mq-restart').addEventListener('click', () => startMapQuiz());
+      document.getElementById('btn-mq-practice-missed').addEventListener('click', () => {
+        const missedItems = state.mapQuiz.missedIds.map(id => DATA_BY_ID[id]).filter(Boolean);
+        startMapQuiz(missedItems);
+      });
+
+      // Capitals Quiz controls
+      document.getElementById('cq-input-type').addEventListener('change', e => {
+        state.capitalQuiz.inputType = e.target.value;
+        renderCapitalQuizUI();
+      });
+      document.getElementById('cq-length').addEventListener('change', e => {
+        state.capitalQuiz.length = e.target.value;
+        startCapitalQuiz();
+      });
+      document.getElementById('cq-mcq-container').addEventListener('click', e => {
+        const btn = e.target.closest('.cq-option-btn');
+        if (!btn || btn.disabled) return;
+        evaluateCapitalAnswer(btn.dataset.option, btn);
+      });
+      document.getElementById('btn-cq-submit').addEventListener('click', () => {
+        const val = document.getElementById('cq-type-input').value.trim();
+        if (!val) return;
+        evaluateCapitalAnswer(val);
+      });
+      document.getElementById('cq-type-input').addEventListener('keydown', e => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          if (state.capitalQuiz.answeredCurrent) {
+            state.capitalQuiz.index += 1;
+            prepareCapitalQuestion();
+          } else {
+            const val = e.target.value.trim();
+            if (val) evaluateCapitalAnswer(val);
+          }
+        }
+      });
+      document.getElementById('btn-cq-next').addEventListener('click', () => {
+        state.capitalQuiz.index += 1;
+        prepareCapitalQuestion();
+      });
+      document.getElementById('btn-cq-restart').addEventListener('click', () => startCapitalQuiz());
+      document.getElementById('btn-cq-practice-missed').addEventListener('click', () => {
+        const missedItems = state.capitalQuiz.missedIds.map(id => DATA_BY_ID[id]).filter(Boolean);
+        startCapitalQuiz(missedItems);
+      });
+
+      // Flashcards controls
+      document.getElementById('fc-card-trigger').addEventListener('click', e => {
+        if (e.target.closest('#btn-fc-speak')) return;
+        flipFlashcard();
+      });
+      document.getElementById('btn-fc-flip').addEventListener('click', () => flipFlashcard());
+      document.getElementById('btn-fc-speak').addEventListener('click', e => {
+        e.stopPropagation();
+        const item = state.flashcards.deck[state.flashcards.index];
+        if (item) speakText(`${item.name}. Capital: ${item.capital}.`);
+      });
+      document.getElementById('btn-fc-prev').addEventListener('click', () => stepFlashcard(-1));
+      document.getElementById('btn-fc-next').addEventListener('click', () => stepFlashcard(1));
+      document.getElementById('btn-fc-shuffle').addEventListener('click', () => {
+        buildFlashcardDeck(true);
+        showToast('Flashcards shuffled!');
+      });
+      document.getElementById('btn-fc-weak-only').addEventListener('click', () => {
+        state.flashcards.weakOnly = !state.flashcards.weakOnly;
+        buildFlashcardDeck();
+      });
+      document.getElementById('btn-fc-needs-practice').addEventListener('click', () => {
+        const item = state.flashcards.deck[state.flashcards.index];
+        if (item) {
+          setMasteryStatus(item.id, 'learning');
+          stepFlashcard(1);
+        }
+      });
+      document.getElementById('btn-fc-know-it').addEventListener('click', () => {
+        const item = state.flashcards.deck[state.flashcards.index];
+        if (item) {
+          setMasteryStatus(item.id, 'mastered');
+          playTone('correct');
+          stepFlashcard(1);
+        }
+      });
+
+      // Global keyboard shortcuts
+      document.addEventListener('keydown', e => {
+        if (document.activeElement && ['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
+        if (state.mode === 'flashcards') {
+          if (e.code === 'Space') {
+            e.preventDefault();
+            flipFlashcard();
+          } else if (e.key === 'ArrowRight') {
+            stepFlashcard(1);
+          } else if (e.key === 'ArrowLeft') {
+            stepFlashcard(-1);
+          }
+        } else if (state.mode === 'map-quiz' && e.key === 'Enter' && state.mapQuiz.answeredCurrent) {
+          nextMapQuizQuestion();
+        } else if (state.mode === 'capital-quiz' && e.key === 'Enter' && state.capitalQuiz.answeredCurrent) {
+          state.capitalQuiz.index += 1;
+          prepareCapitalQuestion();
+        }
+      });
+
+      // Responsive re-render on resize
+      let resizeTimer = null;
+      window.addEventListener('resize', () => {
+        if (!state.mapLoaded) return;
+        if (resizeTimer) clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(() => renderMap(), 180);
+      });
+    }
+
+    function setMobileMapCollapsed(collapsed) {
+      state.mobileMapCollapsed = collapsed;
+      const wrap = document.getElementById('map-wrapper');
+      const helper = document.getElementById('map-helper-bar');
+      const textEl = document.getElementById('text-map-collapse');
+      const iconEl = document.getElementById('icon-map-collapse');
+      if (wrap) wrap.classList.toggle('hidden', collapsed);
+      if (helper) helper.classList.toggle('hidden', collapsed);
+      if (textEl) textEl.textContent = collapsed ? 'Show' : 'Hide';
+      if (iconEl) {
+        iconEl.setAttribute('data-lucide', collapsed ? 'chevron-down' : 'chevron-up');
+        if (window.lucide) window.lucide.createIcons();
+      }
+      if (!collapsed && state.mapLoaded) {
+        setTimeout(() => renderMap(), 60);
+      }
+    }
+
+    function bindMobileEnhancements() {
+      const toggleBtn = document.getElementById('btn-toggle-map-mobile');
+      if (toggleBtn) {
+        toggleBtn.addEventListener('click', () => setMobileMapCollapsed(!state.mobileMapCollapsed));
+      }
+
+      const mobSpeak = document.getElementById('btn-mobile-speak');
+      if (mobSpeak) {
+        mobSpeak.addEventListener('click', () => {
+          const item = DATA_BY_ID[state.selectedId];
+          if (item) speakText(`${item.name}. Capital: ${item.capital}.`);
+        });
+      }
+
+      const mobHint = document.getElementById('btn-mobile-mq-hint');
+      if (mobHint) {
+        mobHint.addEventListener('click', () => {
+          state.mapQuiz.hintShown = true;
+          renderMapQuizUI();
+          updateMapStyles();
+        });
+      }
+      const mobSkip = document.getElementById('btn-mobile-mq-skip');
+      if (mobSkip) mobSkip.addEventListener('click', () => revealAndSkipMapQuiz());
+      const mobNext = document.getElementById('btn-mobile-mq-next');
+      if (mobNext) mobNext.addEventListener('click', () => nextMapQuizQuestion());
+
+      // Swipe left/right on flashcards
+      const fcCard = document.getElementById('fc-card-trigger');
+      if (fcCard) {
+        let touchStartX = 0;
+        let touchStartY = 0;
+        fcCard.addEventListener('touchstart', e => {
+          if (e.touches.length !== 1) return;
+          touchStartX = e.touches[0].clientX;
+          touchStartY = e.touches[0].clientY;
+        }, { passive: true });
+        fcCard.addEventListener('touchend', e => {
+          if (!e.changedTouches || e.changedTouches.length !== 1) return;
+          const dx = e.changedTouches[0].clientX - touchStartX;
+          const dy = e.changedTouches[0].clientY - touchStartY;
+          if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+            stepFlashcard(dx < 0 ? 1 : -1);
+          }
+        }, { passive: true });
+      }
+    }
+
+    function init() {
+      loadProgress();
+      bindEvents();
+      bindMobileEnhancements();
+      updateMasteryUI();
+      setMode('explore');
+      if (window.lucide) window.lucide.createIcons();
+      loadMapData();
+    }
+
+    window.addEventListener('DOMContentLoaded', init);
+  </script>
+</body>
+</html>
