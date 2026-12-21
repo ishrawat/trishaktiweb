@@ -1,0 +1,3211 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="defence" data-size="normal">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Trishakti Defence Academy — Live Quiz</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    /* Theme 1: Defence Navy (Default) */
+    :root, [data-theme="defence"] {
+      --bg: #f7f6f2;
+      --surface: #ffffff;
+      --surface-soft: #f3f2ec;
+      --border: #e2e0d8;
+      --border-strong: #c8c4b8;
+      --primary: #0f2439;
+      --primary-hover: #1a3857;
+      --accent: #b45309;
+      --accent-soft: #fffbeb;
+      --text: #111827;
+      --muted: #5b6472;
+      --green: #15803d;
+      --green-bg: #f0fdf4;
+      --red: #b91c1c;
+      --red-bg: #fef2f2;
+      --radius: 8px;
+      --card-shadow: 0 1px 2px rgba(15, 36, 57, 0.05);
+      --opt-bottom: 1.5px;
+    }
+
+    /* Theme 2: Army Olive Tactical */
+    [data-theme="olive"] {
+      --bg: #f5f4ee;
+      --surface: #ffffff;
+      --surface-soft: #efeee6;
+      --border: #dcdad0;
+      --border-strong: #bfbcb0;
+      --primary: #1e3326;
+      --primary-hover: #2b4736;
+      --accent: #a16207;
+      --accent-soft: #fefce8;
+      --text: #141c17;
+      --muted: #58635c;
+      --radius: 6px;
+      --card-shadow: 0 1px 2px rgba(30, 51, 38, 0.06);
+      --opt-bottom: 1.5px;
+    }
+
+    /* Theme 3: Minimal Exam Hall */
+    [data-theme="minimal"] {
+      --bg: #f4f5f7;
+      --surface: #ffffff;
+      --surface-soft: #f8fafc;
+      --border: #e5e7eb;
+      --border-strong: #d1d5db;
+      --primary: #111827;
+      --primary-hover: #374151;
+      --accent: #1d4ed8;
+      --accent-soft: #eff6ff;
+      --text: #0f172a;
+      --muted: #6b7280;
+      --radius: 10px;
+      --card-shadow: none;
+      --opt-bottom: 1.5px;
+    }
+
+    /* Theme 4: Warm Paper / Tactile Flashcard */
+    [data-theme="paper"] {
+      --bg: #fcfaf4;
+      --surface: #ffffff;
+      --surface-soft: #f7f3e8;
+      --border: #e5decb;
+      --border-strong: #c9bfa6;
+      --primary: #1c1917;
+      --primary-hover: #292524;
+      --accent: #c2410c;
+      --accent-soft: #fff7ed;
+      --text: #1c1917;
+      --muted: #78716c;
+      --radius: 12px;
+      --card-shadow: 0 2px 0 #e5decb;
+      --opt-bottom: 3.5px;
+    }
+
+    [data-size="large"] { font-size: 18px; }
+    [data-size="normal"] { font-size: 16px; }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      border-top: 4px solid var(--primary);
+      padding-bottom: 68px;
+      transition: background 0.18s ease, color 0.18s ease;
+    }
+
+    .mono {
+      font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .reconn-bar {
+      background: #fef3c7;
+      color: #92400e;
+      text-align: center;
+      font-size: 0.82rem;
+      font-weight: 700;
+      padding: 7px 12px;
+      border-bottom: 1px solid #fde68a;
+    }
+
+    .wrap {
+      width: 100%;
+      max-width: 600px;
+      margin: 0 auto;
+      padding: 16px 14px;
+      flex: 1;
+    }
+
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 16px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .brand-row { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .logo-img {
+      height: 36px;
+      width: auto;
+      max-width: 48px;
+      object-fit: contain;
+      display: block;
+    }
+    .logo-fallback {
+      width: 34px;
+      height: 34px;
+      border-radius: 6px;
+      background: var(--primary);
+      color: white;
+      font-weight: 800;
+      font-size: 0.78rem;
+      letter-spacing: 0.04em;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .brand-title { font-size: 0.96rem; font-weight: 800; color: var(--primary); letter-spacing: -0.015em; line-height: 1.2; }
+    .brand-sub { font-size: 0.74rem; color: var(--muted); margin-top: 1px; }
+
+    .header-right { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+
+    .score-chip {
+      background: var(--primary);
+      color: white;
+      padding: 4px 9px;
+      border-radius: 6px;
+      font-size: 0.8rem;
+      font-weight: 700;
+    }
+
+    .icon-btn {
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      color: var(--text);
+      border-radius: 6px;
+      padding: 5px 9px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .icon-btn:hover { border-color: var(--primary); }
+
+    /* Settings Popover */
+    .settings-panel {
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      margin-bottom: 14px;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+    }
+    .settings-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      font-weight: 800;
+      font-size: 0.88rem;
+      color: var(--primary);
+    }
+    .theme-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .theme-opt {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: 7px;
+      border: 1.5px solid var(--border);
+      background: var(--surface-soft);
+      color: var(--text);
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+      text-align: left;
+    }
+    .theme-opt.active { border-color: var(--primary); background: var(--surface); }
+    .swatch { width: 14px; height: 14px; border-radius: 50%; flex-shrink: 0; border: 1px solid rgba(0,0,0,0.15); }
+
+    .pref-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 7px 0;
+      border-top: 1px solid var(--border);
+      font-size: 0.84rem;
+      font-weight: 600;
+    }
+    .seg { display: inline-flex; border: 1px solid var(--border-strong); border-radius: 6px; overflow: hidden; }
+    .seg button {
+      border: none;
+      background: var(--surface-soft);
+      color: var(--muted);
+      padding: 4px 10px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .seg button.active { background: var(--primary); color: white; }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      box-shadow: var(--card-shadow);
+      margin-bottom: 14px;
+    }
+
+    .join-logo-wrap {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    .join-logo { height: 48px; width: auto; max-width: 64px; object-fit: contain; }
+
+    h1 { font-size: 1.3rem; font-weight: 800; color: var(--primary); margin-bottom: 4px; letter-spacing: -0.02em; }
+    h2 { font-size: 0.96rem; font-weight: 800; color: var(--primary); margin-bottom: 10px; }
+    .muted { color: var(--muted); font-size: 0.86rem; }
+
+    .input {
+      width: 100%;
+      padding: 12px 13px;
+      border-radius: var(--radius);
+      border: 1.5px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 1rem;
+      font-family: inherit;
+      outline: none;
+      margin: 12px 0;
+    }
+    .input:focus { border-color: var(--primary); }
+
+    .btn-primary {
+      width: 100%;
+      padding: 13px;
+      border: none;
+      border-radius: var(--radius);
+      background: var(--primary);
+      color: white;
+      font-size: 0.96rem;
+      font-weight: 700;
+      font-family: inherit;
+      cursor: pointer;
+      transition: background 0.14s;
+    }
+    .btn-primary:hover { background: var(--primary-hover); }
+
+    .chip-wrap { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 10px;
+      border-radius: 6px;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      font-size: 0.8rem;
+      font-weight: 600;
+    }
+    .chip.me { border-color: var(--primary); background: var(--surface); color: var(--primary); }
+    .chip.done { border-color: #bbf7d0; background: var(--green-bg); color: var(--green); }
+
+    /* Question */
+    .q-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+    .timer-num { color: var(--accent); font-size: 0.98rem; font-weight: 700; }
+    .timer-track { height: 5px; background: var(--border); border-radius: 999px; overflow: hidden; margin-bottom: 14px; }
+    .timer-fill { height: 100%; background: var(--primary); width: 100%; transition: width 0.15s linear, background 0.25s; }
+    .timer-fill.low { background: var(--red); }
+
+    .live-strip {
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 8px 10px;
+      margin-bottom: 14px;
+    }
+    .live-strip-label { font-size: 0.68rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+
+    .question-text { font-size: 1.12rem; font-weight: 700; line-height: 1.48; margin-bottom: 16px; }
+    .options-list { display: flex; flex-direction: column; gap: 9px; }
+
+    .opt-card {
+      border-radius: var(--radius);
+      border: 1.5px solid var(--border-strong);
+      border-bottom-width: var(--opt-bottom);
+      background: var(--surface);
+      transition: border-color 0.12s, background 0.12s, transform 0.08s;
+      overflow: hidden;
+    }
+    .opt-card:hover:not(.locked) { border-color: var(--primary); }
+    .opt-card:active:not(.locked) { transform: translateY(1px); }
+    .opt-card.picked { border-color: var(--primary); background: var(--surface-soft); }
+    .opt-card.dimmed { opacity: 0.6; }
+
+    .opt-btn {
+      display: flex;
+      align-items: flex-start;
+      gap: 11px;
+      width: 100%;
+      text-align: left;
+      padding: 13px 14px;
+      border: none;
+      background: transparent;
+      color: var(--text);
+      font-size: 0.97rem;
+      font-weight: 600;
+      font-family: inherit;
+      line-height: 1.38;
+      cursor: pointer;
+    }
+    .opt-btn:disabled { cursor: default; }
+
+    .opt-key {
+      flex-shrink: 0;
+      width: 26px;
+      height: 26px;
+      border-radius: 6px;
+      background: var(--surface-soft);
+      border: 1px solid var(--border-strong);
+      color: var(--primary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.78rem;
+      font-weight: 800;
+    }
+    .opt-card.picked .opt-key { background: var(--primary); color: white; border-color: var(--primary); }
+
+    .live-voters-row { display: flex; flex-wrap: wrap; gap: 5px; padding: 0 14px 10px 51px; }
+    .live-voters-row:empty { display: none; }
+    .voter-pill {
+      font-size: 0.72rem;
+      padding: 2px 7px;
+      border-radius: 4px;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      color: var(--primary);
+      font-weight: 700;
+    }
+
+    /* Reveal */
+    .result-banner {
+      padding: 11px 14px;
+      border-radius: var(--radius);
+      font-weight: 700;
+      font-size: 0.94rem;
+      margin-bottom: 14px;
+      border: 1px solid transparent;
+    }
+    .result-banner.win { background: var(--green-bg); border-color: #bbf7d0; color: var(--green); }
+    .result-banner.lose { background: var(--red-bg); border-color: #fecaca; color: var(--red); }
+
+    .reveal-opt {
+      position: relative;
+      border-radius: var(--radius);
+      border: 1.5px solid var(--border);
+      background: var(--surface);
+      padding: 12px 14px;
+      overflow: hidden;
+    }
+    .reveal-opt.correct { border-color: var(--green); background: var(--green-bg); }
+    .reveal-opt.my-wrong { border-color: var(--red); background: var(--red-bg); }
+    .reveal-bar { position: absolute; left: 0; top: 0; bottom: 0; background: rgba(15, 23, 42, 0.05); z-index: 0; }
+    .reveal-opt.correct .reveal-bar { background: rgba(21, 128, 61, 0.1); }
+    .reveal-head { position: relative; z-index: 1; display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font-weight: 700; font-size: 0.94rem; }
+    .reveal-voters { position: relative; z-index: 1; display: flex; flex-wrap: wrap; gap: 5px; margin-top: 7px; }
+
+    .explanation-box {
+      margin-top: 12px;
+      padding: 11px 13px;
+      border-radius: var(--radius);
+      background: var(--accent-soft);
+      border-left: 3px solid var(--accent);
+      font-size: 0.88rem;
+      line-height: 1.46;
+    }
+
+    .lb-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 9px 11px;
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      background: var(--surface);
+      margin-bottom: 6px;
+      font-size: 0.88rem;
+    }
+    .lb-row.me { border-color: var(--primary); background: var(--surface-soft); }
+    .lb-left { display: flex; align-items: center; gap: 10px; font-weight: 600; }
+    .lb-rank { width: 24px; font-weight: 800; color: var(--muted); }
+    .lb-row:first-child .lb-rank { color: var(--accent); }
+
+    .podium-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 16px 0; }
+    .podium-card { border: 1px solid var(--border); border-radius: var(--radius); padding: 12px 8px; text-align: center; background: var(--surface-soft); }
+    .podium-card.first { border-color: var(--accent); background: var(--accent-soft); }
+    .podium-rank { font-size: 0.7rem; font-weight: 800; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .podium-card.first .podium-rank { color: var(--accent); }
+    .podium-name { font-weight: 800; font-size: 0.9rem; margin: 4px 0; word-break: break-word; }
+    .podium-score { font-weight: 700; font-size: 0.84rem; color: var(--primary); }
+
+    .reaction-bar {
+      position: fixed; bottom: 12px; left: 50%; transform: translateX(-50%);
+      display: flex; gap: 6px; padding: 5px 12px;
+      background: var(--surface); border: 1px solid var(--border-strong);
+      border-radius: 999px; box-shadow: 0 4px 14px rgba(15, 23, 42, 0.08); z-index: 30;
+    }
+    .react-btn { font-size: 1.1rem; background: none; border: none; cursor: pointer; padding: 4px 7px; }
+    .react-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+
+    .floating-emoji { position: fixed; bottom: 62px; font-size: 1.45rem; pointer-events: none; z-index: 50; animation: floatUp 1.9s ease-out forwards; }
+    .floating-emoji span { display: block; font-size: 0.65rem; text-align: center; background: var(--primary); color: white; padding: 1px 6px; border-radius: 4px; font-weight: 700; }
+    @keyframes floatUp { 0% { transform: translateY(0); opacity: 1; } 100% { transform: translateY(-210px); opacity: 0; } }
+
+    footer {
+      text-align: center;
+      padding: 13px;
+      font-size: 0.78rem;
+      color: var(--muted);
+      border-top: 1px solid var(--border);
+      background: var(--surface);
+      margin-top: auto;
+    }
+    footer a { color: var(--primary); font-weight: 700; text-decoration: none; }
+    footer a:hover { text-decoration: underline; }
+
+
+    .countdown-box {
+      margin: 14px 0 6px;
+      padding: 14px 16px;
+      border-radius: var(--radius);
+      background: var(--accent-soft);
+      border: 1px solid var(--accent);
+      text-align: center;
+    }
+    .countdown-label { font-size: 0.72rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; color: var(--accent); }
+    .countdown-clock { font-size: 2rem; font-weight: 800; color: var(--primary); margin: 4px 0; }
+
+
+    .pause-banner {
+      padding: 12px 14px;
+      border-radius: var(--radius);
+      background: #fef3c7;
+      border: 1.5px solid #f59e0b;
+      color: #92400e;
+      font-weight: 800;
+      font-size: 0.9rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .pause-btn-sm {
+      padding: 4px 10px;
+      border-radius: 6px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--primary);
+      font-size: 0.76rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .pause-btn-sm:hover { border-color: var(--primary); }
+
+    .report-summary {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin: 12px 0 16px;
+    }
+    @media (max-width: 500px) { .report-summary { grid-template-columns: repeat(2, 1fr); } }
+    .stat-box {
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 10px 8px;
+      text-align: center;
+      background: var(--surface-soft);
+    }
+    .stat-val { font-size: 1.15rem; font-weight: 800; color: var(--primary); }
+    .stat-lbl { font-size: 0.7rem; font-weight: 700; color: var(--muted); text-transform: uppercase; margin-top: 2px; }
+
+    .report-item {
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--border-strong);
+      border-radius: var(--radius);
+      padding: 11px 13px;
+      margin-bottom: 8px;
+      background: var(--surface);
+    }
+    .report-item.correct { border-left-color: var(--green); }
+    .report-item.wrong { border-left-color: var(--red); }
+    .report-item.skipped { border-left-color: var(--accent); }
+    .report-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 5px; font-size: 0.78rem; font-weight: 800; }
+    .badge-status { padding: 2px 7px; border-radius: 4px; font-size: 0.7rem; text-transform: uppercase; }
+    .badge-status.correct { background: var(--green-bg); color: var(--green); }
+    .badge-status.wrong { background: var(--red-bg); color: var(--red); }
+    .badge-status.skipped { background: var(--accent-soft); color: var(--accent); }
+
+
+    .review-controls {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 12px 0 10px;
+    }
+    .filter-pills { display: flex; flex-wrap: wrap; gap: 6px; }
+    .filter-pill {
+      padding: 5px 10px;
+      border-radius: 6px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface-soft);
+      color: var(--muted);
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .filter-pill.active { background: var(--primary); color: white; border-color: var(--primary); }
+
+    .q-nav-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-bottom: 12px;
+    }
+    .q-dot {
+      min-width: 30px;
+      height: 28px;
+      padding: 0 6px;
+      border-radius: 6px;
+      border: 1.5px solid var(--border);
+      background: var(--surface-soft);
+      font-size: 0.76rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .q-dot.correct { border-color: #bbf7d0; background: var(--green-bg); color: var(--green); }
+    .q-dot.wrong { border-color: #fecaca; background: var(--red-bg); color: var(--red); }
+    .q-dot.skipped { border-color: #fde68a; background: var(--accent-soft); color: var(--accent); }
+    .q-dot.current { outline: 2px solid var(--primary); outline-offset: 1px; }
+
+    .rev-opt-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 11px;
+      border-radius: 7px;
+      border: 1.5px solid var(--border);
+      background: var(--surface);
+      margin-bottom: 6px;
+      font-size: 0.88rem;
+      font-weight: 600;
+    }
+    .rev-opt-row.is-correct { border-color: var(--green); background: var(--green-bg); color: var(--green); }
+    .rev-opt-row.is-wrong { border-color: var(--red); background: var(--red-bg); color: var(--red); }
+
+    .step-nav {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-top: 12px;
+    }
+    .step-btn {
+      padding: 8px 14px;
+      border-radius: 7px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--primary);
+      font-size: 0.84rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .step-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+
+    .banter-card {
+      padding: 10px 14px;
+      border-radius: var(--radius);
+      background: var(--accent-soft);
+      border: 1px solid var(--accent);
+      color: var(--primary);
+      font-weight: 800;
+      font-size: 0.92rem;
+      text-align: center;
+      margin-bottom: 10px;
+    }
+    .banter-chip-btn {
+      font-size: 0.76rem;
+      font-weight: 700;
+      padding: 5px 9px;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface-soft);
+      color: var(--primary);
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .banter-chip-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    .floating-emoji {
+      position: fixed; bottom: 66px; font-size: 0.95rem; font-weight: 800;
+      background: var(--surface); border: 1.5px solid var(--primary); color: var(--primary);
+      padding: 5px 11px; border-radius: 999px; box-shadow: 0 6px 16px rgba(15,23,42,0.12);
+      pointer-events: none; z-index: 50; animation: floatUp 2.1s ease-out forwards;
+      white-space: nowrap;
+    }
+    .floating-emoji span {
+      display: inline; font-size: 0.72rem; margin-left: 6px;
+      background: var(--primary); color: white; padding: 1px 6px; border-radius: 999px; font-weight: 700;
+    }
+
+
+    .meme-toast {
+      position: fixed;
+      right: 10px;
+      bottom: 66px;
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 10px;
+      padding: 6px;
+      box-shadow: 0 6px 18px rgba(15, 23, 42, 0.14);
+      z-index: 25;
+      text-align: center;
+      max-width: 145px;
+      opacity: 0.72;
+      pointer-events: none;
+    }
+    .meme-toast img {
+      max-width: 130px;
+      max-height: 115px;
+      border-radius: 6px;
+      display: block;
+      margin: 0 auto 4px;
+      object-fit: contain;
+    }
+    .reveal-meme-img {
+      max-width: 220px;
+      max-height: 170px;
+      border-radius: 8px;
+      margin: 8px auto 0;
+      display: block;
+      object-fit: contain;
+    }
+
+
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 12px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border);
+    }
+    .logo-img { height: 26px; width: auto; max-width: 36px; object-fit: contain; display: block; }
+    .logo-fallback {
+      width: 26px; height: 26px; border-radius: 5px;
+      background: var(--primary); color: white; font-weight: 800; font-size: 0.68rem;
+      display: none; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+    .brand-title { font-size: 0.88rem; font-weight: 800; color: var(--primary); letter-spacing: -0.015em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .emoji-dock-btn {
+      font-size: 1.2rem;
+      width: 38px;
+      height: 36px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 999px;
+      border: 1px solid transparent;
+      background: transparent;
+      cursor: pointer;
+      transition: background 0.12s, transform 0.08s;
+    }
+    .emoji-dock-btn:hover:not(:disabled) { background: var(--surface-soft); border-color: var(--border); }
+    .emoji-dock-btn:active:not(:disabled) { transform: scale(1.15); }
+    .emoji-dock-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+    .custom-msg-pop {
+      position: fixed;
+      bottom: 62px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      gap: 6px;
+      padding: 6px 8px;
+      background: var(--surface);
+      border: 1.5px solid var(--primary);
+      border-radius: 999px;
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.14);
+      z-index: 35;
+      width: min(340px, 92vw);
+    }
+    .custom-msg-pop input {
+      flex: 1;
+      border: none;
+      outline: none;
+      background: transparent;
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.86rem;
+      padding: 2px 8px;
+    }
+    .custom-msg-pop button {
+      border: none;
+      border-radius: 999px;
+      background: var(--primary);
+      color: white;
+      font-weight: 700;
+      font-size: 0.78rem;
+      padding: 5px 12px;
+      cursor: pointer;
+    }
+
+
+    .custom-msg-pop {
+      position: fixed;
+      bottom: 62px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      padding: 10px;
+      background: var(--surface);
+      border: 1.5px solid var(--primary);
+      border-radius: 12px;
+      box-shadow: 0 10px 28px rgba(15, 23, 42, 0.16);
+      z-index: 35;
+      width: min(350px, 92vw);
+    }
+    .quick-msg-row { display: flex; flex-wrap: wrap; gap: 5px; }
+    .quick-msg-chip {
+      font-size: 0.74rem; font-weight: 700; padding: 4px 8px; border-radius: 999px;
+      border: 1px solid var(--border-strong); background: var(--surface-soft);
+      color: var(--primary); cursor: pointer;
+    }
+    .quick-msg-chip:hover { border-color: var(--primary); }
+    .custom-msg-row { display: flex; gap: 6px; border-top: 1px solid var(--border); padding-top: 7px; }
+    .meme-pop {
+      position: fixed;
+      bottom: 62px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--surface);
+      border: 1.5px solid var(--primary);
+      border-radius: 12px;
+      padding: 10px;
+      box-shadow: 0 10px 28px rgba(15, 23, 42, 0.16);
+      z-index: 35;
+      width: min(340px, 92vw);
+      max-height: 240px;
+      overflow-y: auto;
+    }
+    .meme-pick-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; }
+    .meme-pick-btn {
+      border: 1px solid var(--border); border-radius: 8px; padding: 4px;
+      background: var(--surface-soft); cursor: pointer; text-align: center;
+    }
+    .meme-pick-btn img { width: 100%; height: 64px; object-fit: cover; border-radius: 5px; display: block; }
+    .meme-pick-btn span { display: block; font-size: 0.68rem; font-weight: 700; color: var(--primary); margin-top: 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+
+    /* v9: Live alerts, callsign icons, lifelines, friend ask, streak glow */
+    .live-alert-stack {
+      position: fixed;
+      top: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 65;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      width: min(370px, 92vw);
+      pointer-events: none;
+    }
+    .live-alert-pill {
+      background: var(--primary);
+      color: #ffffff;
+      font-size: 0.82rem;
+      font-weight: 800;
+      padding: 7px 14px;
+      border-radius: 999px;
+      box-shadow: 0 8px 20px rgba(15, 23, 42, 0.2);
+      border: 1.5px solid rgba(255, 255, 255, 0.16);
+      text-align: center;
+      animation: alertPop 0.2s ease-out;
+    }
+    .live-alert-pill.nakal { background: #92400e; border-color: #fbbf24; }
+    .live-alert-pill.ask { background: #1e3a8a; border-color: #93c5fd; }
+    .live-alert-pill.ask_reply { background: #14532d; border-color: #86efac; }
+    .live-alert-pill.notice { background: #374151; border-color: #9ca3af; }
+    @keyframes alertPop { from { opacity: 0; transform: translateY(-8px) scale(0.97); } to { opacity: 1; transform: translateY(0) scale(1); } }
+
+    .icon-picker-wrap { margin: 2px 0 12px; }
+    .icon-picker-label { font-size: 0.74rem; font-weight: 700; color: var(--muted); margin-bottom: 6px; }
+    .icon-picker-row { display: flex; gap: 6px; flex-wrap: wrap; }
+    .icon-pick-btn {
+      width: 38px;
+      height: 36px;
+      border-radius: 8px;
+      border: 1.5px solid var(--border);
+      background: var(--surface-soft);
+      font-size: 1.05rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: border-color 0.12s, transform 0.08s;
+    }
+    .icon-pick-btn:hover { border-color: var(--primary); }
+    .icon-pick-btn.active { border-color: var(--primary); background: var(--surface); box-shadow: 0 0 0 2px rgba(15, 36, 57, 0.12); transform: translateY(-1px); }
+
+    .lifeline-bar {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      justify-content: center;
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+    }
+    .ll-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface-soft);
+      color: var(--primary);
+      font-size: 0.78rem;
+      font-weight: 700;
+      font-family: inherit;
+      cursor: pointer;
+      transition: border-color 0.12s, background 0.12s;
+    }
+    .ll-btn:hover:not(:disabled) { border-color: var(--primary); background: var(--surface); }
+    .ll-btn:disabled { opacity: 0.38; cursor: not-allowed; }
+    .ll-cnt {
+      font-size: 0.7rem;
+      padding: 1px 5px;
+      border-radius: 999px;
+      background: var(--primary);
+      color: #ffffff;
+      font-weight: 800;
+    }
+
+    .ask-target-pop {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      margin-top: 8px;
+      padding: 8px 10px;
+      border-radius: var(--radius);
+      background: var(--surface-soft);
+      border: 1px solid var(--border-strong);
+      font-size: 0.78rem;
+      font-weight: 700;
+    }
+    .ask-target-btn {
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--primary);
+      background: var(--surface);
+      color: var(--primary);
+      font-size: 0.76rem;
+      font-weight: 700;
+      font-family: inherit;
+      cursor: pointer;
+    }
+    .ask-target-btn:hover { background: var(--primary); color: #fff; }
+
+    .friend-ask-bar {
+      margin-top: 10px;
+      padding: 9px 11px;
+      border-radius: var(--radius);
+      background: var(--accent-soft);
+      border: 1.5px solid var(--accent);
+    }
+    .friend-ask-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.8rem;
+      font-weight: 800;
+      color: var(--primary);
+      margin-bottom: 7px;
+    }
+    .friend-ask-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+    .ask-reply-btn {
+      padding: 4px 9px;
+      border-radius: 6px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--primary);
+      font-size: 0.76rem;
+      font-weight: 800;
+      font-family: inherit;
+      cursor: pointer;
+    }
+    .ask-reply-btn:hover { border-color: var(--primary); background: var(--primary); color: #fff; }
+
+    .opt-card.eliminated { opacity: 0.28; border-style: dashed; }
+    .opt-card.eliminated .opt-btn span:last-child { text-decoration: line-through; }
+
+    .voter-pill.hint-pill {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+    .voter-time {
+      opacity: 0.85;
+      font-size: 0.69rem;
+      margin-left: 3px;
+    }
+    .card.on-fire {
+      border-color: #d97706;
+      box-shadow: 0 0 0 2px rgba(217, 119, 6, 0.16), var(--card-shadow);
+    }
+
+
+    /* v10: Batch mission, mode pills, think-first, distractor cross-out, confidence, debate, jugaad, awards, spin wheel */
+    .mission-bar-wrap {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 6px 11px;
+      margin-bottom: 10px;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+    }
+    .mission-bar-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.74rem;
+      font-weight: 800;
+      color: var(--primary);
+      margin-bottom: 4px;
+    }
+    .mission-bar-wrap.complete { border-color: var(--green); background: var(--green-bg); }
+    .mission-bar-wrap.complete .mission-bar-top { color: var(--green); }
+    .mission-track { height: 5px; background: var(--border); border-radius: 999px; overflow: hidden; }
+    .mission-fill { height: 100%; background: var(--accent); transition: width 0.35s ease; }
+    .mission-bar-wrap.complete .mission-fill { background: var(--green); }
+
+    .mode-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 0.73rem;
+      font-weight: 800;
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 9px;
+      letter-spacing: 0.02em;
+    }
+    .mode-pill.rapid { background: #fef3c7; color: #92400e; border: 1px solid #f59e0b; }
+    .mode-pill.flashback { background: #ede9fe; color: #5b21b6; border: 1px solid #a78bfa; }
+    .mode-pill.redemption { background: #fee2e2; color: #991b1b; border: 1px solid #f87171; }
+
+    .think-first-box {
+      text-align: center;
+      padding: 22px 14px;
+      border-radius: var(--radius);
+      border: 1.5px dashed var(--accent);
+      background: var(--accent-soft);
+      margin: 8px 0 4px;
+    }
+    .think-first-num { font-size: 2.1rem; font-weight: 900; color: var(--accent); line-height: 1.1; }
+
+    .opt-row-inner { display: flex; align-items: stretch; width: 100%; }
+    .opt-row-inner .opt-btn { flex: 1; min-width: 0; }
+    .opt-cross-btn {
+      flex-shrink: 0;
+      width: 34px;
+      border: none;
+      border-left: 1px solid var(--border);
+      background: transparent;
+      color: var(--muted);
+      font-size: 0.82rem;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0.55;
+      transition: opacity 0.12s, color 0.12s, background 0.12s;
+    }
+    .opt-cross-btn:hover { opacity: 1; color: var(--red); background: var(--surface-soft); }
+    .opt-card.crossed { opacity: 0.45; border-style: dashed; }
+    .opt-card.crossed .opt-btn span:last-child { text-decoration: line-through; }
+    .opt-card.locked .opt-cross-btn, .opt-card.eliminated .opt-cross-btn { display: none; }
+
+    .conf-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      border: 1.5px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--muted);
+      font-size: 0.76rem;
+      font-weight: 800;
+      font-family: inherit;
+      cursor: pointer;
+      transition: all 0.12s;
+    }
+    .conf-btn.active-pakka { background: #ecfdf5; border-color: var(--green); color: var(--green); }
+    .conf-btn.active-tukka { background: #fef3c7; border-color: #d97706; color: #b45309; }
+    .post-conf-bar {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      flex-wrap: wrap;
+      margin-top: 10px;
+      padding: 8px 10px;
+      border-radius: var(--radius);
+      background: var(--surface-soft);
+      border: 1px solid var(--border-strong);
+      font-size: 0.78rem;
+      font-weight: 800;
+      color: var(--primary);
+    }
+    .explanation-box.top-focus {
+      margin-top: 10px;
+      margin-bottom: 12px;
+      border-left: 4px solid var(--green);
+      background: var(--green-bg);
+      color: var(--text);
+      padding: 10px 12px;
+      font-size: 0.88rem;
+      line-height: 1.42;
+    }
+    .explanation-box.top-focus.wrong-focus {
+      border-left-color: #d97706;
+      background: #fffbeb;
+      border-color: #f59e0b;
+    }
+    .exp-corr-lead {
+      font-weight: 800;
+      color: var(--green);
+      margin-bottom: 3px;
+      font-size: 0.9rem;
+    }
+    .explanation-box.top-focus.wrong-focus .exp-corr-lead {
+      color: #92400e;
+    }
+
+    .debate-head-banner {
+      background: #fef3c7;
+      border: 1.5px solid #f59e0b;
+      color: #92400e;
+      border-radius: var(--radius);
+      padding: 10px 12px;
+      text-align: center;
+      font-weight: 800;
+      margin-bottom: 12px;
+    }
+    .debate-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      justify-content: center;
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+    }
+
+    .jugaad-box {
+      margin-top: 10px;
+      padding: 9px 12px;
+      border-radius: var(--radius);
+      background: #fefce8;
+      border: 1px solid #fde047;
+      color: #713f12;
+      font-size: 0.84rem;
+      font-weight: 700;
+    }
+    .reveal-tools-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-top: 10px;
+    }
+    .jugaad-input-row {
+      display: flex;
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .jugaad-input-row input {
+      flex: 1;
+      padding: 7px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface-soft);
+      color: var(--text);
+      font-size: 0.82rem;
+      font-family: inherit;
+    }
+
+    .pb-tag {
+      display: inline-block;
+      font-size: 0.72rem;
+      font-weight: 800;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: var(--green-bg);
+      color: var(--green);
+      margin-top: 2px;
+    }
+
+    .award-vote-card {
+      margin: 14px 0;
+      padding: 12px;
+      border-radius: var(--radius);
+      background: var(--accent-soft);
+      border: 1.5px solid var(--accent);
+      text-align: center;
+    }
+    .award-vote-btns {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      justify-content: center;
+      margin-top: 9px;
+    }
+
+    .wheel-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 90;
+      background: rgba(15, 23, 42, 0.72);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .wheel-card {
+      background: var(--surface);
+      border-radius: 16px;
+      padding: 18px 16px;
+      width: min(370px, 94vw);
+      text-align: center;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
+      position: relative;
+    }
+    .wheel-stage {
+      position: relative;
+      width: 270px;
+      height: 270px;
+      margin: 10px auto;
+    }
+    .wheel-pointer {
+      position: absolute;
+      top: -10px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 0;
+      height: 0;
+      border-left: 11px solid transparent;
+      border-right: 11px solid transparent;
+      border-top: 20px solid var(--red);
+      z-index: 2;
+      filter: drop-shadow(0 2px 3px rgba(0,0,0,0.3));
+    }
+    .wheel-result-banner {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: var(--green-bg);
+      border: 1.5px solid var(--green);
+      color: var(--green);
+      font-weight: 900;
+      font-size: 1rem;
+    }
+
+    .hidden { display: none !important; }
+  </style>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+</head>
+<body>
+  <div id="reconn-bar" class="reconn-bar hidden">
+    <span id="reconn-text">Connection lost — reconnecting...</span>
+    <button id="reconn-now-btn" type="button" class="pause-btn-sm" style="margin-left:8px;padding:2px 8px;font-size:0.74rem;">Reconnect Now</button>
+  </div>
+  <div id="meme-toast" class="meme-toast hidden"><img id="meme-toast-img" alt="Meme" /><div id="meme-toast-cap" style="font-weight:800;font-size:0.86rem;"></div></div>
+  <div id="live-alert-stack" class="live-alert-stack"></div>
+
+  <div class="wrap">
+    <div class="header">
+      <div class="brand-row">
+        <img src="/logo.svg" alt="Logo" class="logo-img" onerror="this.style.display='none'; document.getElementById('logo-fallback').style.display='flex';" />
+        <div id="logo-fallback" class="logo-fallback">TDA</div>
+        <div id="brand-name" class="brand-title">Trishakti Defence Academy</div>
+      </div>
+      <div class="header-right">
+        <span id="top-score" class="score-chip mono hidden">0</span>
+        <button id="settings-toggle" class="icon-btn" title="Display settings" style="padding:4px 8px;">⚙</button>
+      </div>
+    </div>
+
+    <!-- v10: SHARED BATCH MISSION BAR -->
+    <div id="batch-mission-bar" class="mission-bar-wrap hidden">
+      <div class="mission-bar-top">
+        <span id="mission-label">🎖️ Batch Mission</span>
+        <span id="mission-pct" class="mono">0% / 75%</span>
+      </div>
+      <div class="mission-track"><div id="mission-fill" class="mission-fill" style="width:0%"></div></div>
+    </div>
+
+    <!-- DISPLAY SETTINGS PANEL -->
+    <div id="settings-panel" class="settings-panel hidden">
+      <div class="settings-head">
+        <span>Appearance &amp; Preferences</span>
+        <button id="settings-close" class="icon-btn" style="padding:2px 8px;font-size:0.75rem;">Done</button>
+      </div>
+      <div class="theme-grid" id="theme-grid">
+        <button class="theme-opt" data-set-theme="defence"><span class="swatch" style="background:#0f2439;"></span>Defence Navy</button>
+        <button class="theme-opt" data-set-theme="olive"><span class="swatch" style="background:#1e3326;"></span>Army Olive</button>
+        <button class="theme-opt" data-set-theme="minimal"><span class="swatch" style="background:#111827;"></span>Minimal Exam</button>
+        <button class="theme-opt" data-set-theme="paper"><span class="swatch" style="background:#c2410c;"></span>Warm Paper</button>
+      </div>
+      <div class="pref-row">
+        <span>Text Size</span>
+        <div class="seg">
+          <button data-set-size="normal">Normal</button>
+          <button data-set-size="large">Large</button>
+        </div>
+      </div>
+      <div class="pref-row">
+        <span>Sound Effects</span>
+        <div class="seg">
+          <button data-set-sound="on">On</button>
+          <button data-set-sound="off">Off</button>
+        </div>
+      </div>
+      <div class="pref-row">
+        <span>Live Reactions</span>
+        <div class="seg">
+          <button data-set-react="on">Show</button>
+          <button data-set-react="off">Hide</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- JOIN -->
+    <div id="view-join" class="card">
+      <div class="join-logo-wrap">
+        <img src="/logo.svg" alt="Trishakti Defence Academy" class="join-logo" onerror="this.style.display='none';" />
+        <div>
+          <h1>Join Live Quiz</h1>
+          <p class="muted">Enter your name to join today's practice session.</p>
+        </div>
+      </div>
+      <input id="name-input" class="input" type="text" maxlength="24" placeholder="Your full name..." autocomplete="off" />
+      <div class="icon-picker-wrap">
+        <div class="icon-picker-label">Callsign Badge (optional)</div>
+        <div class="icon-picker-row" id="icon-picker-row">
+          <button type="button" class="icon-pick-btn" data-icon="🦅" title="Eagle">🦅</button>
+          <button type="button" class="icon-pick-btn" data-icon="🪖" title="Soldier">🪖</button>
+          <button type="button" class="icon-pick-btn" data-icon="🎯" title="Sniper">🎯</button>
+          <button type="button" class="icon-pick-btn" data-icon="🦁" title="Lion">🦁</button>
+          <button type="button" class="icon-pick-btn" data-icon="⚡" title="Bolt">⚡</button>
+          <button type="button" class="icon-pick-btn" data-icon="🔥" title="Fire">🔥</button>
+          <button type="button" class="icon-pick-btn" data-icon="" title="None" style="font-size:0.72rem;font-weight:700;color:var(--muted);">None</button>
+        </div>
+      </div>
+      <button id="join-btn" class="btn-primary">Join Session</button>
+      <p id="join-err" class="muted" style="color:var(--red);margin-top:10px;font-weight:600;"></p>
+    </div>
+
+    <!-- LOBBY -->
+    <div id="view-lobby" class="card hidden">
+      <h1 id="lobby-title">Waiting for Quiz to Start</h1>
+      <p id="lobby-sub" class="muted"></p>
+      <div id="lobby-countdown" class="countdown-box hidden">
+        <div class="countdown-label">Quiz Starts In</div>
+        <div id="lobby-clock" class="countdown-clock mono">00:00</div>
+        <div id="lobby-sched-label" class="muted" style="font-size:0.78rem;"></div>
+      </div>
+      <div style="margin-top:16px;font-size:0.82rem;font-weight:700;color:var(--muted);">
+        Students Joined (<span id="lobby-count" class="mono">0</span>)
+      </div>
+      <div id="lobby-players" class="chip-wrap"></div>
+    </div>
+
+    <!-- QUESTION -->
+    <div id="view-question" class="card hidden">
+      <div class="q-meta">
+        <span id="q-progress" class="mono">Q1 / 8</span>
+        <span id="q-answered" class="mono">0 / 0 answered</span>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span id="q-timer" class="timer-num mono">20s</span>
+          <button id="stu-pause-btn" class="pause-btn-sm hidden" type="button">Pause Test</button>
+        </div>
+      </div>
+      <div id="stu-pause-banner" class="pause-banner hidden">
+        <span id="stu-pause-text">Test Paused</span>
+        <button id="stu-resume-btn" class="pause-btn-sm hidden" type="button">Resume</button>
+      </div>
+      <div class="timer-track"><div id="timer-fill" class="timer-fill"></div></div>
+
+      <div class="live-strip">
+        <div class="live-strip-label">Answered Live</div>
+        <div id="live-answered-chips" class="chip-wrap" style="margin-top:5px;"></div>
+      </div>
+
+      <div id="q-mode-pill" class="mode-pill hidden"></div>
+      <div id="q-text" class="question-text"></div>
+      <div id="think-first-box" class="think-first-box hidden">
+        <div style="font-size:0.84rem;font-weight:800;color:var(--primary);margin-bottom:4px;">🧠 Socho pehle…</div>
+        <div id="think-first-num" class="think-first-num mono">3</div>
+        <div class="muted" style="font-size:0.74rem;margin-top:3px;">Options unlock in a moment</div>
+      </div>
+      <div id="q-options" class="options-list"></div>
+      <div id="lifeline-bar" class="lifeline-bar hidden">
+        <button id="ll-nakal" class="ll-btn" type="button" title="Peek what classmates picked (everyone sees!)">👀 Nakal <span id="ll-nakal-cnt" class="ll-cnt mono">2</span></button>
+        <button id="ll-fifty" class="ll-btn" type="button" title="Hide 2 wrong options">⚖️ 50:50 <span id="ll-fifty-cnt" class="ll-cnt mono">2</span></button>
+        <button id="ll-ask" class="ll-btn" type="button" title="Ask a classmate: Bta na bhai!">🙋 Bta na bhai <span id="ll-ask-cnt" class="ll-cnt mono">2</span></button>
+      </div>
+      <div id="post-conf-bar" class="post-conf-bar hidden">
+        <span>Pakka tha ya Tukka?</span>
+        <button id="conf-pakka" class="conf-btn" type="button">🎯 Pakka</button>
+        <button id="conf-tukka" class="conf-btn" type="button">🎲 Tukka</button>
+      </div>
+      <div id="ask-target-pop" class="ask-target-pop hidden"></div>
+      <div id="friend-ask-bar" class="friend-ask-bar hidden"></div>
+      <p id="q-status" class="muted" style="text-align:center;margin-top:12px;font-weight:600;"></p>
+      <div id="offline-nav-wrap" class="hidden" style="text-align:center;margin-top:8px;">
+        <button id="offline-next-btn" type="button" class="ll-btn" style="border-color:var(--primary);">📴 Offline: Next Preloaded Q &rarr;</button>
+      </div>
+    </div>
+
+    <!-- DEBATE (v10 Split Vote 15s) -->
+    <div id="view-debate" class="card hidden">
+      <div class="debate-head-banner">
+        <div>⚔️ Split Vote! 15s mein defend karo!</div>
+        <div id="debate-timer" class="mono" style="font-size:1.15rem;margin-top:3px;">15s</div>
+      </div>
+      <div id="debate-q-text" class="question-text" style="font-size:1rem;margin-bottom:10px;"></div>
+      <div id="debate-options" class="options-list"></div>
+      <div id="debate-actions" class="debate-actions"></div>
+      <p id="debate-status" class="muted" style="text-align:center;margin-top:10px;font-weight:700;font-size:0.82rem;"></p>
+    </div>
+
+    <!-- REVEAL -->
+    <div id="view-reveal" class="card hidden">
+      <div id="stu-rev-pause-banner" class="pause-banner hidden">
+        <span id="stu-rev-pause-text">Test Paused</span>
+        <button id="stu-rev-resume-btn" class="pause-btn-sm hidden" type="button">Resume</button>
+      </div>
+      <div style="display:flex;justify-content:flex-end;margin-bottom:8px;">
+        <button id="stu-rev-pause-btn" class="pause-btn-sm hidden" type="button">Pause Test</button>
+      </div>
+      <div id="reveal-banner" class="result-banner"></div>
+      <div id="reveal-banter" class="banter-card hidden"></div>
+      <div id="reveal-explanation" class="explanation-box top-focus hidden"></div>
+      <div id="reveal-jugaad-box" class="jugaad-box hidden"></div>
+      <div id="reveal-tools-row" class="reveal-tools-row" style="margin-bottom:12px;">
+        <button id="btn-flag-tricky" type="button" class="ll-btn">⭐ Mark Tricky</button>
+        <button id="btn-toggle-jugaad" type="button" class="ll-btn">💡 Add Desi Jugaad</button>
+      </div>
+      <div id="jugaad-input-row" class="jugaad-input-row hidden" style="margin-bottom:12px;">
+        <input id="jugaad-input" type="text" maxlength="120" placeholder="1-line memory trick (e.g., Loquacious = log + baatein)..." autocomplete="off" />
+        <button id="jugaad-save-btn" type="button" class="ll-btn" style="background:var(--primary);color:#fff;border-color:var(--primary);">Save</button>
+      </div>
+      <img id="reveal-meme-img" class="reveal-meme-img hidden" alt="Reaction Meme" />
+      <div id="reveal-q-text" class="question-text" style="font-size:0.98rem;margin-bottom:10px;"></div>
+      <div id="reveal-options" class="options-list"></div>
+      <div id="reveal-unanswered" class="muted" style="margin-top:10px;font-size:0.78rem;"></div>
+
+      <h2 style="margin-top:18px;">Standings</h2>
+      <div id="reveal-lb"></div>
+      <p id="reveal-next-status" class="muted mono" style="text-align:center;margin-top:10px;font-weight:700;">Waiting for next question...</p>
+    </div>
+
+    <!-- FINISHED -->
+    <div id="view-finished" class="card hidden">
+      <h1 style="text-align:center;">Final Result</h1>
+      <p id="fin-title" class="muted" style="text-align:center;"></p>
+      <div id="podium" class="podium-grid"></div>
+      <div id="award-vote-card" class="award-vote-card hidden">
+        <div id="award-vote-prompt" style="font-weight:800;font-size:0.94rem;color:var(--primary);"></div>
+        <div id="award-vote-sub" class="muted mono" style="font-size:0.78rem;margin-top:2px;"></div>
+        <div id="award-vote-btns" class="award-vote-btns"></div>
+      </div>
+      <h2>Complete Scoreboard</h2>
+      <div id="fin-lb"></div>
+
+      <div id="my-report-section" class="hidden" style="margin-top:20px;">
+        <h2>Review Questions &amp; Mistakes</h2>
+        <div id="my-report-summary" class="report-summary"></div>
+        <div class="review-controls">
+          <div class="filter-pills">
+            <button type="button" class="filter-pill active" id="rf-mistakes" data-rf="mistakes">Mistakes Only</button>
+            <button type="button" class="filter-pill" id="rf-all" data-rf="all">All Questions</button>
+            <button type="button" class="filter-pill" id="rf-correct" data-rf="correct">Correct</button>
+          </div>
+          <button type="button" class="filter-pill" id="rf-view-toggle">Show All List</button>
+        </div>
+        <div id="review-dots" class="q-nav-grid"></div>
+        <div id="my-report-items"></div>
+        <div id="review-step-nav" class="step-nav hidden">
+          <button type="button" id="rev-prev-btn" class="step-btn">&larr; Previous</button>
+          <span id="rev-step-pos" class="muted mono" style="font-size:0.82rem;font-weight:700;">1 / 1</span>
+          <button type="button" id="rev-next-btn" class="step-btn">Next &rarr;</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="custom-msg-pop" class="custom-msg-pop hidden">
+    <div class="quick-msg-row">
+      <button type="button" class="quick-msg-chip" data-qmsg="Tukka! 🎯">Tukka! 🎯</button>
+      <button type="button" class="quick-msg-chip" data-qmsg="Easy! 😎">Easy! 😎</button>
+      <button type="button" class="quick-msg-chip" data-qmsg="Galat dab gaya 😭">Galat dab gaya 😭</button>
+      <button type="button" class="quick-msg-chip" data-qmsg="Sir tough hai 😵">Tough hai 😵</button>
+      <button type="button" class="quick-msg-chip" data-qmsg="Wapsi ho gayi! 💪">Wapsi! 💪</button>
+    </div>
+    <div class="custom-msg-row">
+      <input id="custom-msg-input" type="text" maxlength="35" placeholder="Or type your own..." autocomplete="off" />
+      <button id="custom-msg-send" type="button">Send</button>
+    </div>
+  </div>
+
+  <div id="meme-pop" class="meme-pop hidden">
+    <div style="font-size:0.74rem;font-weight:800;color:var(--muted);margin-bottom:6px;text-transform:uppercase;">Tap a Meme to Flash</div>
+    <div id="meme-pick-grid" class="meme-pick-grid"></div>
+  </div>
+
+  <div id="reaction-bar" class="reaction-bar hidden" style="gap:3px;padding:4px 8px;">
+    <button class="emoji-dock-btn sfx-btn" data-sfx="claps" data-emoji="👏" title="Claps">👏</button>
+    <button class="emoji-dock-btn sfx-btn" data-sfx="boo" data-emoji="👎" title="Boo">👎</button>
+    <button class="emoji-dock-btn sfx-btn" data-sfx="bruh" data-emoji="💀" title="Bruh">💀</button>
+    <button class="emoji-dock-btn sfx-btn" data-sfx="drumroll" data-emoji="🥁" title="Drumroll">🥁</button>
+    <span id="custom-emoji-sfx" style="display:inline-flex;gap:3px;"></span>
+    <button id="meme-pop-toggle" class="emoji-dock-btn hidden" type="button" title="Flash a meme">🖼</button>
+    <button id="custom-msg-toggle" class="emoji-dock-btn" type="button" title="Quick or custom message">💬</button>
+  </div>
+
+  <!-- v10: SPIN WHEEL MODAL -->
+  <div id="wheel-modal" class="wheel-modal hidden">
+    <div class="wheel-card">
+      <div style="font-weight:900;font-size:1.05rem;color:var(--primary);">🎡 Classroom Spin Wheel</div>
+      <div class="wheel-stage">
+        <div class="wheel-pointer"></div>
+        <canvas id="wheel-canvas" width="270" height="270"></canvas>
+      </div>
+      <div id="wheel-result" class="wheel-result-banner hidden"></div>
+      <button id="wheel-close-btn" type="button" class="ll-btn" style="margin-top:12px;">Close</button>
+    </div>
+  </div>
+
+  <footer>
+    <span id="foot-name">Trishakti Defence Academy, Bhim</span> &middot;
+    Instagram: <a id="foot-ig" href="https://instagram.com/trishaktidefence" target="_blank" rel="noopener">@trishaktidefence</a>
+  </footer>
+
+  <script>
+    const LETTERS = ["A", "B", "C", "D"];
+    const URL_PARAMS = new URLSearchParams(location.search || "");
+    const ROOM_CODE = (URL_PARAMS.get("room") || "trishakti-live").toLowerCase().replace(/[^a-z0-9-]/g, "") || "trishakti-live";
+    const SUPABASE_URL = "https://oclvwjdfcetjijjncwpt.supabase.co";
+    const SUPABASE_KEY = "sb_publishable_HPGyzkCTNQvnC7gAmtyD3w_tZfR2A24";
+    const CHANNEL_NAME = "tda-quiz-" + ROOM_CODE;
+    var sbClient = null;
+    var sbChannel = null;
+    var clientId = localStorage.getItem("tda_client_id") || ("c_" + Math.random().toString(36).slice(2, 10));
+    try { localStorage.setItem("tda_client_id", clientId); } catch (e) {}
+    var joinWaitTimer = null;
+    let ws = null; // Supabase Realtime Broadcast channel wrapped with { readyState, send, close }
+    let sessionId = localStorage.getItem("tda_session_id") || "";
+    let playerId = localStorage.getItem("tda_player_id") || null;
+    let playerName = localStorage.getItem("tda_player_name") || "";
+    var playerIcon = localStorage.getItem("tda_player_icon") !== null ? localStorage.getItem("tda_player_icon") : "🦅";
+    var latestState = null;
+    var activeAskReq = null;
+    var pendingAnswer = null;
+    var reconnTimer = null;
+    var hbInterval = null;
+    var hbTimeout = null;
+    var reconnAttempts = 0;
+    var cachedBundle = null;
+    try { cachedBundle = JSON.parse(localStorage.getItem("tda_quiz_bundle") || "null"); } catch (e) { cachedBundle = null; }
+    var offlineQueue = [];
+    try { offlineQueue = JSON.parse(localStorage.getItem("tda_offline_queue") || "[]") || []; } catch (e) { offlineQueue = []; }
+    var currentConfidence = "";
+    var crossedOpts = new Set();
+    var thinkTimer = null;
+    var debateTimer = null;
+    var awardTimer = null;
+    var qRenderedAt = Date.now();
+    var offlineLocalIdx = null;
+    var wheelAnimId = null;
+    var answerRetryTimer = null;
+    let joined = false;
+    let lastPhase = null;
+    let renderedQuestionIdx = -1;
+    let timerInterval = null;
+    let lobbyInterval = null;
+    let revealInterval = null;
+    let localRemaining = 0;
+    let currentLimit = 20;
+
+    function fmtClock(sec) {
+      const s = Math.max(0, Math.ceil(sec));
+      const m = Math.floor(s / 60);
+      const r = s % 60;
+      return `${String(m).padStart(2, "0")}:${String(r).padStart(2, "0")}`;
+    }
+
+    function startLobbyCountdown(seconds, label) {
+      clearInterval(lobbyInterval);
+      const box = document.getElementById("lobby-countdown");
+      if (!seconds || seconds <= 0) {
+        box.classList.add("hidden");
+        return;
+      }
+      box.classList.remove("hidden");
+      document.getElementById("lobby-sched-label").textContent = label ? `Scheduled for ${label}` : "";
+      let rem = seconds;
+      const tick = () => {
+        document.getElementById("lobby-clock").textContent = fmtClock(rem);
+        rem -= 1;
+        if (rem < 0) clearInterval(lobbyInterval);
+      };
+      tick();
+      lobbyInterval = setInterval(tick, 1000);
+    }
+
+    function startRevealCountdown(seconds, isLast, isPaused, revealDur) {
+      clearInterval(revealInterval);
+      const el = document.getElementById("reveal-next-status");
+      if (revealDur <= 0) {
+        el.textContent = isLast ? "Waiting for final results..." : "Waiting for next question...";
+        return;
+      }
+      if (isPaused) {
+        el.textContent = "Paused by host — review in progress...";
+        return;
+      }
+      let rem = Math.max(0, Math.ceil(seconds));
+      const word = isLast ? "Final results" : "Next question";
+      const tick = () => {
+        el.textContent = rem > 0 ? `${word} in ${rem}s...` : `${word} starting...`;
+        rem -= 1;
+        if (rem < 0) clearInterval(revealInterval);
+      };
+      tick();
+      revealInterval = setInterval(tick, 1000);
+    }
+
+    // User display preferences (persisted in localStorage)
+    const prefs = {
+      theme: localStorage.getItem("tda_theme") || "defence",
+      size: localStorage.getItem("tda_size") || "normal",
+      sound: localStorage.getItem("tda_sound") || "on",
+      music: localStorage.getItem("tda_music") || "on",
+      react: localStorage.getItem("tda_react") || "on",
+    };
+
+    function applyPrefs() {
+      document.documentElement.setAttribute("data-theme", prefs.theme);
+      document.documentElement.setAttribute("data-size", prefs.size);
+      document.querySelectorAll("[data-set-theme]").forEach(b => b.classList.toggle("active", b.dataset.setTheme === prefs.theme));
+      document.querySelectorAll("[data-set-size]").forEach(b => b.classList.toggle("active", b.dataset.setSize === prefs.size));
+      document.querySelectorAll("[data-set-sound]").forEach(b => b.classList.toggle("active", b.dataset.setSound === prefs.sound));
+      document.querySelectorAll("[data-set-music]").forEach(b => b.classList.toggle("active", b.dataset.setMusic === prefs.music));
+      if (typeof syncBgMusic === "function") syncBgMusic();
+      document.querySelectorAll("[data-set-react]").forEach(b => b.classList.toggle("active", b.dataset.setReact === prefs.react));
+      document.getElementById("reaction-bar").classList.toggle("hidden", !joined || prefs.react !== "on");
+    }
+    applyPrefs();
+
+    document.getElementById("settings-toggle").onclick = () => document.getElementById("settings-panel").classList.toggle("hidden");
+    document.getElementById("settings-close").onclick = () => document.getElementById("settings-panel").classList.add("hidden");
+
+    document.querySelectorAll("[data-set-theme]").forEach(b => b.onclick = () => {
+      prefs.theme = b.dataset.setTheme; localStorage.setItem("tda_theme", prefs.theme); applyPrefs();
+    });
+    document.querySelectorAll("[data-set-size]").forEach(b => b.onclick = () => {
+      prefs.size = b.dataset.setSize; localStorage.setItem("tda_size", prefs.size); applyPrefs();
+    });
+    document.querySelectorAll("[data-set-sound]").forEach(b => b.onclick = () => {
+      prefs.sound = b.dataset.setSound; localStorage.setItem("tda_sound", prefs.sound); applyPrefs();
+    });
+    document.querySelectorAll("[data-set-music]").forEach(b => b.onclick = () => {
+      prefs.music = b.dataset.setMusic; localStorage.setItem("tda_music", prefs.music); applyPrefs();
+    });
+    document.querySelectorAll("[data-set-react]").forEach(b => b.onclick = () => {
+      prefs.react = b.dataset.setReact; localStorage.setItem("tda_react", prefs.react); applyPrefs();
+    });
+
+    // Static GitHub Pages edition: brand & Web Audio SFX built in
+
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    let actx = null;
+    function beep(freq, dur = 0.08, type = "sine", vol = 0.07) {
+      if (prefs.sound !== "on") return;
+      try {
+        if (!actx) actx = new AudioCtx();
+        const o = actx.createOscillator();
+        const g = actx.createGain();
+        o.type = type; o.frequency.value = freq;
+        g.gain.setValueAtTime(vol, actx.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.001, actx.currentTime + dur);
+        o.connect(g); g.connect(actx.destination);
+        o.start(); o.stop(actx.currentTime + dur);
+      } catch (e) {}
+    }
+    function playCorrect() { if (playCustomAudio('correct')) return; beep(523, 0.08, "triangle"); setTimeout(() => beep(659, 0.11, "triangle"), 80); }
+
+
+    var mediaMap = { sounds: {}, memes: {} };
+    var bgAudio = null;
+    var currentPhaseForBg = "LOBBY";
+    var memeToastTimer = null;
+
+    function loadMediaManifest(data) {
+      mediaMap = { sounds: {}, memes: {}, soundEmojis: {} };
+      (data.sounds || []).forEach(s => {
+        mediaMap.sounds[s.key] = s.url;
+        mediaMap.soundEmojis[s.key] = s.emoji || "🔊";
+      });
+      (data.memes || []).forEach(m => { mediaMap.memes[m.key] = m.url; });
+      const builtin = new Set(["bg","claps","boo","bruh","drumroll","correct","wrong"]);
+      const extra = (data.sounds || []).filter(s => !builtin.has(s.key));
+      const slot = document.getElementById("custom-emoji-sfx");
+      if (slot) {
+        slot.innerHTML = extra.map(s =>
+          `<button class="emoji-dock-btn sfx-btn" data-sfx="${escapeHtml(s.key)}" data-emoji="${escapeHtml(s.emoji || "🔊")}" title="${escapeHtml(s.label)}">${escapeHtml(s.emoji || "🔊")}</button>`
+        ).join("");
+        bindSfxButtons();
+      }
+      const mToggle = document.getElementById("meme-pop-toggle");
+      const mGrid = document.getElementById("meme-pick-grid");
+      const mList = data.memes || [];
+      if (mToggle && mGrid) {
+        mToggle.classList.toggle("hidden", !mList.length);
+        mGrid.innerHTML = mList.map(m =>
+          `<button type="button" class="meme-pick-btn" onclick="sendStudentMeme('${escapeHtml(m.url)}','${escapeHtml(m.label)}')"><img src="${escapeHtml(m.url)}" /><span>${escapeHtml(m.label)}</span></button>`
+        ).join("");
+      }
+      syncBgMusic();
+    }
+    loadMediaManifest({ sounds: [], memes: [] });
+    fetch("./media.json").then(r => r.ok ? r.json() : null).then(d => { if (d) loadMediaManifest(d); }).catch(() => {});
+
+    function syncBgMusic() {
+      if (!mediaMap || !mediaMap.sounds) return;
+      const bgUrl = mediaMap.sounds["bg"];
+      if (!bgUrl || prefs.music !== "on" || prefs.sound !== "on" || currentPhaseForBg !== "QUESTION") {
+        if (bgAudio) { bgAudio.pause(); }
+        return;
+      }
+      if (!bgAudio || !bgAudio.src.endsWith(bgUrl)) {
+        if (bgAudio) bgAudio.pause();
+        bgAudio = new Audio(bgUrl);
+        bgAudio.loop = true;
+        bgAudio.volume = 0.28;
+      }
+      bgAudio.play().catch(() => {});
+    }
+
+    function playCustomAudio(key) {
+      const url = mediaMap.sounds[key];
+      if (!url || prefs.sound !== "on") return false;
+      try {
+        const a = new Audio(url);
+        a.volume = 0.85;
+        a.play().catch(() => {});
+        return true;
+      } catch (e) { return false; }
+    }
+
+
+    var memeLockTimer = null;
+    function updateMemeLock(phase, remaining, limit) {
+      clearTimeout(memeLockTimer);
+      const btn = document.getElementById("meme-pop-toggle");
+      if (!btn) return;
+      if (phase !== "QUESTION") {
+        btn.disabled = false;
+        btn.title = "Flash a meme";
+        return;
+      }
+      const elapsed = Math.max(0, (limit || 20) - (remaining || 0));
+      const lockLeft = 15 - elapsed;
+      if (lockLeft > 0) {
+        btn.disabled = true;
+        btn.title = `Memes unlock in ${Math.ceil(lockLeft)}s`;
+        document.getElementById("meme-pop").classList.add("hidden");
+        memeLockTimer = setTimeout(() => {
+          btn.disabled = false;
+          btn.title = "Flash a meme";
+        }, lockLeft * 1000);
+      } else {
+        btn.disabled = false;
+        btn.title = "Flash a meme";
+      }
+    }
+
+    function flashMeme(url, caption) {
+      if (!url) return;
+      clearTimeout(memeToastTimer);
+      document.getElementById("meme-toast-img").src = url;
+      document.getElementById("meme-toast-cap").textContent = caption || "";
+      document.getElementById("meme-toast").classList.remove("hidden");
+      memeToastTimer = setTimeout(() => document.getElementById("meme-toast").classList.add("hidden"), 3200);
+    }
+
+    function playSfx(kind) {
+      if (playCustomAudio(kind)) return;
+      if (prefs.sound !== "on") return;
+      try {
+        if (!actx) actx = new AudioCtx();
+        if (kind === "claps") {
+          for (let i = 0; i < 6; i++) {
+            setTimeout(() => {
+              const buf = actx.createBuffer(1, actx.sampleRate * 0.06, actx.sampleRate);
+              const d = buf.getChannelData(0);
+              for (let j = 0; j < d.length; j++) d[j] = (Math.random() * 2 - 1) * Math.exp(-j / (d.length * 0.35));
+              const src = actx.createBufferSource();
+              const filt = actx.createBiquadFilter();
+              filt.type = "bandpass"; filt.frequency.value = 1100 + Math.random() * 600;
+              const g = actx.createGain(); g.gain.value = 0.22;
+              src.buffer = buf; src.connect(filt); filt.connect(g); g.connect(actx.destination);
+              src.start();
+            }, i * 85 + Math.random() * 25);
+          }
+        } else if (kind === "boo") {
+          [293, 277, 261, 233].forEach((f, i) => setTimeout(() => beep(f, i === 3 ? 0.35 : 0.16, "sawtooth", 0.06), i * 170));
+        } else if (kind === "drumroll") {
+          for (let i = 0; i < 10; i++) setTimeout(() => beep(110 + i * 6, 0.05, "triangle", 0.09), i * 75);
+        } else if (kind === "bruh") {
+          beep(155, 0.22, "sawtooth", 0.09); setTimeout(() => beep(125, 0.32, "sawtooth", 0.08), 160);
+        }
+      } catch (e) {}
+    }
+
+    function playWrong() { if (playCustomAudio('wrong')) return; beep(220, 0.15, "sine", 0.06); }
+
+    if (playerName) document.getElementById("name-input").value = playerName;
+
+    function showView(id) {
+      ["view-join","view-lobby","view-question","view-debate","view-reveal","view-finished"].forEach(v => {
+        document.getElementById(v).classList.toggle("hidden", v !== id);
+      });
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, m => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m]));
+    }
+
+    function fmtName(icon, name) {
+      return (icon ? escapeHtml(icon) + " " : "") + escapeHtml(name || "");
+    }
+
+    function showLiveAlert(text, kind = "") {
+      const stack = document.getElementById("live-alert-stack");
+      if (!stack || !text) return;
+      while (stack.children.length >= 3) stack.firstChild.remove();
+      const el = document.createElement("div");
+      el.className = "live-alert-pill" + (kind ? " " + kind : "");
+      el.textContent = text;
+      stack.appendChild(el);
+      setTimeout(() => el.remove(), 3800);
+    }
+
+    function launchConfetti() {
+      try {
+        const cvs = document.createElement("canvas");
+        cvs.style.cssText = "position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:80;";
+        cvs.width = window.innerWidth || 400;
+        cvs.height = window.innerHeight || 700;
+        document.body.appendChild(cvs);
+        const ctx = cvs.getContext("2d");
+        if (!ctx) { cvs.remove(); return; }
+        const colors = ["#0f2439", "#b45309", "#15803d", "#eab308", "#2563eb", "#dc2626"];
+        const parts = Array.from({ length: 65 }, () => ({
+          x: cvs.width * (0.2 + Math.random() * 0.6),
+          y: cvs.height * 0.22 + (Math.random() - 0.5) * 40,
+          vx: (Math.random() - 0.5) * 9,
+          vy: -4 - Math.random() * 6,
+          w: 6 + Math.random() * 5,
+          h: 4 + Math.random() * 4,
+          rot: Math.random() * Math.PI * 2,
+          vr: (Math.random() - 0.5) * 0.24,
+          col: colors[Math.floor(Math.random() * colors.length)],
+        }));
+        const start = Date.now();
+        function step() {
+          const dt = Date.now() - start;
+          if (dt > 2200) { cvs.remove(); return; }
+          ctx.clearRect(0, 0, cvs.width, cvs.height);
+          const alpha = dt > 1600 ? Math.max(0, 1 - (dt - 1600) / 600) : 1;
+          ctx.globalAlpha = alpha;
+          parts.forEach(pt => {
+            pt.x += pt.vx;
+            pt.y += pt.vy;
+            pt.vy += 0.24;
+            pt.vx *= 0.99;
+            pt.rot += pt.vr;
+            ctx.save();
+            ctx.translate(pt.x, pt.y);
+            ctx.rotate(pt.rot);
+            ctx.fillStyle = pt.col;
+            ctx.fillRect(-pt.w / 2, -pt.h / 2, pt.w, pt.h);
+            ctx.restore();
+          });
+          requestAnimationFrame(step);
+        }
+        requestAnimationFrame(step);
+      } catch (e) {}
+    }
+
+    function syncIconPicker() {
+      document.querySelectorAll(".icon-pick-btn").forEach(b => {
+        b.classList.toggle("active", (b.dataset.icon || "") === playerIcon);
+      });
+    }
+    syncIconPicker();
+    document.querySelectorAll(".icon-pick-btn").forEach(b => {
+      b.onclick = () => {
+        playerIcon = b.dataset.icon || "";
+        localStorage.setItem("tda_player_icon", playerIcon);
+        syncIconPicker();
+      };
+    });
+
+    function renderFriendAskBar() {
+      const bar = document.getElementById("friend-ask-bar");
+      if (!bar) return;
+      if (!activeAskReq) {
+        bar.classList.add("hidden");
+        bar.innerHTML = "";
+        return;
+      }
+      const who = fmtName(activeAskReq.asker_icon, activeAskReq.asker_name);
+      bar.classList.remove("hidden");
+      bar.innerHTML = `
+        <div class="friend-ask-head">
+          <span>🙋 ${who}: "Bta na bhai!"</span>
+          <button type="button" class="ask-reply-btn" style="padding:2px 7px;" onclick="dismissFriendAsk()">✕</button>
+        </div>
+        <div class="friend-ask-actions">
+          <button type="button" class="ask-reply-btn mono" onclick="replyFriendOption(0)">A</button>
+          <button type="button" class="ask-reply-btn mono" onclick="replyFriendOption(1)">B</button>
+          <button type="button" class="ask-reply-btn mono" onclick="replyFriendOption(2)">C</button>
+          <button type="button" class="ask-reply-btn mono" onclick="replyFriendOption(3)">D</button>
+          <button type="button" class="ask-reply-btn" onclick="replyFriendTease('Nahi pata 😂')">Nahi pata 😂</button>
+          <button type="button" class="ask-reply-btn" onclick="replyFriendTease('Khud kar 😤')">Khud kar 😤</button>
+        </div>
+      `;
+    }
+    function dismissFriendAsk() { activeAskReq = null; renderFriendAskBar(); }
+    function replyFriendOption(optIdx) {
+      if (!activeAskReq || !ws || ws.readyState !== 1) return;
+      ws.send(JSON.stringify({ type: "reply_friend", ask_id: activeAskReq.ask_id, reply_type: "option", option: optIdx }));
+      dismissFriendAsk();
+    }
+    function replyFriendTease(txt) {
+      if (!activeAskReq || !ws || ws.readyState !== 1) return;
+      ws.send(JSON.stringify({ type: "reply_friend", ask_id: activeAskReq.ask_id, reply_type: "tease", text: txt }));
+      dismissFriendAsk();
+    }
+    function sendAskFriend(targetId) {
+      document.getElementById("ask-target-pop").classList.add("hidden");
+      if (ws && ws.readyState === 1 && joined) {
+        ws.send(JSON.stringify({ type: "ask_friend", target_id: targetId }));
+      }
+    }
+
+    function spawnEmoji(emoji, name) {
+      if (prefs.react !== "on") return;
+      const el = document.createElement("div");
+      el.className = "floating-emoji";
+      el.style.left = (14 + Math.random() * 72) + "%";
+      el.innerHTML = `${emoji}<span>${escapeHtml(name)}</span>`;
+      document.body.appendChild(el);
+      setTimeout(() => el.remove(), 1950);
+    }
+
+    function startLocalTimer(remaining, limit, isPaused = false) {
+      clearInterval(timerInterval);
+      localRemaining = remaining;
+      currentLimit = limit || 20;
+      const fill = document.getElementById("timer-fill");
+      const update = () => {
+        const secs = Math.max(0, Math.ceil(localRemaining));
+        document.getElementById("q-timer").textContent = `${secs}s`;
+        const pct = Math.max(0, Math.min(100, (localRemaining / currentLimit) * 100));
+        fill.style.width = `${pct}%`;
+        fill.classList.toggle("low", secs <= 5);
+        localRemaining -= 0.1;
+        if (localRemaining < 0) clearInterval(timerInterval);
+      };
+      update();
+      if (!isPaused) timerInterval = setInterval(update, 100);
+    }
+
+    function stopHeartbeat() {
+      clearInterval(hbInterval); hbInterval = null;
+      clearTimeout(hbTimeout); hbTimeout = null;
+    }
+
+    function startHeartbeat() {
+      stopHeartbeat();
+      hbInterval = setInterval(() => {
+        if (!ws || ws.readyState !== 1) return;
+        try {
+          ws.send(JSON.stringify({ type: "ping" }));
+          clearTimeout(hbTimeout);
+          hbTimeout = setTimeout(() => {
+            if (ws) { try { ws.close(); } catch (e) {} }
+          }, 5500);
+        } catch (e) {}
+      }, 10000);
+    }
+
+    function setJoinBusy(busy) {
+      const jb = document.getElementById("join-btn");
+      if (!jb) return;
+      jb.disabled = busy;
+      jb.textContent = busy ? "Connecting..." : "Join Session";
+    }
+
+    function scheduleReconnect(immediate = false) {
+      if (!joined) return;
+      clearTimeout(reconnTimer);
+      document.getElementById("reconn-bar").classList.remove("hidden");
+      const delay = immediate ? 100 : Math.min(4000, 900 + reconnAttempts * 700);
+      reconnAttempts++;
+      reconnTimer = setTimeout(() => connectWS(true), delay);
+    }
+
+
+    function decodeQuizBundle(b64) {
+      const bin = atob(b64);
+      const key = "TDA2026QUIZ";
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) {
+        bytes[i] = bin.charCodeAt(i) ^ key.charCodeAt(i % key.length);
+      }
+      if (typeof TextDecoder !== "undefined") {
+        return JSON.parse(new TextDecoder("utf-8").decode(bytes));
+      }
+      let s = "";
+      for (let i = 0; i < bytes.length; i++) s += String.fromCharCode(bytes[i]);
+      return JSON.parse(decodeURIComponent(escape(s)));
+    }
+
+    function storeQuizBundle(b64) {
+      try {
+        const obj = decodeQuizBundle(b64);
+        if (obj && Array.isArray(obj.questions)) {
+          cachedBundle = obj;
+          localStorage.setItem("tda_quiz_bundle", JSON.stringify(obj));
+        }
+      } catch (e) {}
+    }
+
+    function ensureQuizBundle(expectedBundleId) {
+      if (!expectedBundleId) return;
+      if (cachedBundle && cachedBundle.bundle_id === expectedBundleId) return;
+      if (ws && ws.readyState === 1) {
+        try { ws.send(JSON.stringify({ type: "request_bundle" })); } catch (e) {}
+      }
+    }
+
+    function saveOfflineQueue() {
+      try { localStorage.setItem("tda_offline_queue", JSON.stringify(offlineQueue)); } catch (e) {}
+    }
+
+    function queueOfflineAnswer(qIdx, choice, timeTaken, confidence) {
+      if (!sessionId) return;
+      offlineQueue = offlineQueue.filter(it => !(it.session_id === sessionId && it.q_index === qIdx));
+      offlineQueue.push({
+        session_id: sessionId,
+        q_index: qIdx,
+        choice: choice,
+        time_taken: timeTaken,
+        confidence: confidence || ""
+      });
+      saveOfflineQueue();
+    }
+
+    async function flushOfflineQueue() {
+      if (!playerId || !sessionId || !offlineQueue.length) return;
+      const mine = offlineQueue.filter(it => it.session_id === sessionId);
+      if (!mine.length) { offlineQueue = []; saveOfflineQueue(); return; }
+      if (ws && ws.readyState === 1) {
+        try {
+          ws.send(JSON.stringify({ type: "sync_answers", player_id: playerId, session_id: sessionId, answers: mine }));
+        } catch (e) {}
+      }
+    }
+
+    function openOfflineQuestion(qIdx) {
+      if (!cachedBundle || !cachedBundle.questions || qIdx >= cachedBundle.questions.length) return;
+      offlineLocalIdx = qIdx;
+      renderedQuestionIdx = qIdx;
+      crossedOpts = new Set();
+      setConfidence("", false);
+      qRenderedAt = Date.now();
+      const q = cachedBundle.questions[qIdx];
+      showView("view-question");
+      document.getElementById("think-first-box").classList.add("hidden");
+      document.getElementById("q-options").classList.remove("hidden");
+      document.getElementById("q-progress").textContent = `Q${qIdx + 1} / ${cachedBundle.questions.length} (Offline)`;
+      document.getElementById("q-answered").textContent = "Offline mode";
+      document.getElementById("q-text").textContent = q.question;
+      buildQuestionOptions(q.options);
+      document.getElementById("lifeline-bar").classList.remove("hidden");
+      document.getElementById("ll-nakal").disabled = true;
+      document.getElementById("ll-fifty").disabled = true;
+      document.getElementById("ll-ask").disabled = true;
+      document.getElementById("q-status").textContent = "📴 Offline — pick your answer; it will sync to marks automatically when network returns.";
+      document.getElementById("offline-nav-wrap").classList.add("hidden");
+    }
+
+    function setConfidence(val, sendNow = true) {
+      currentConfidence = (val && currentConfidence === val) ? "" : (val || "");
+      const bp = document.getElementById("conf-pakka");
+      const bt = document.getElementById("conf-tukka");
+      if (bp) bp.classList.toggle("active-pakka", currentConfidence === "pakka");
+      if (bt) bt.classList.toggle("active-tukka", currentConfidence === "tukka");
+      if (pendingAnswer && pendingAnswer.qIdx === renderedQuestionIdx) {
+        pendingAnswer.confidence = currentConfidence;
+      }
+      // Also update queued offline copy if present
+      let qChanged = false;
+      offlineQueue.forEach(it => {
+        if (it.session_id === sessionId && it.q_index === renderedQuestionIdx) {
+          it.confidence = currentConfidence;
+          qChanged = true;
+        }
+      });
+      if (qChanged) saveOfflineQueue();
+      if (sendNow && ws && ws.readyState === 1 && joined) {
+        try { ws.send(JSON.stringify({ type: "set_confidence", confidence: currentConfidence })); } catch (e) {}
+      }
+    }
+
+    function clearQueuedAnswer(qIdx) {
+      const before = offlineQueue.length;
+      offlineQueue = offlineQueue.filter(it => !(it.session_id === sessionId && it.q_index === qIdx));
+      if (offlineQueue.length !== before) saveOfflineQueue();
+    }
+
+    function toggleCrossOption(idx) {
+      const card = document.getElementById(`opt-card-${idx}`);
+      if (!card || card.classList.contains("locked") || card.classList.contains("eliminated")) return;
+      if (crossedOpts.has(idx)) crossedOpts.delete(idx);
+      else crossedOpts.add(idx);
+      card.classList.toggle("crossed", crossedOpts.has(idx));
+    }
+
+    function renderBatchMission(bm) {
+      const bar = document.getElementById("batch-mission-bar");
+      if (!bar) return;
+      if (!bm || !bm.enabled) { bar.classList.add("hidden"); return; }
+      bar.classList.remove("hidden");
+      bar.classList.toggle("complete", Boolean(bm.complete));
+      document.getElementById("mission-label").textContent = bm.complete
+        ? `🎖️ Mission Complete! (${bm.right}/${bm.attempted})`
+        : `🎖️ Batch Mission (Target ${bm.target}%)`;
+      document.getElementById("mission-pct").textContent = `${bm.pct}% / ${bm.target}%`;
+      document.getElementById("mission-fill").style.width = `${Math.min(100, bm.pct)}%`;
+    }
+
+    function sendDebateKeep() {
+      if (ws && ws.readyState === 1) {
+        ws.send(JSON.stringify({ type: "debate_action", mode: "keep" }));
+      }
+    }
+    function sendDebateSwitch(choiceIdx) {
+      if (ws && ws.readyState === 1) {
+        ws.send(JSON.stringify({ type: "debate_action", mode: "switch", choice: choiceIdx }));
+      }
+    }
+    function castAwardVote(targetId) {
+      if (ws && ws.readyState === 1) {
+        ws.send(JSON.stringify({ type: "cast_award_vote", target_id: targetId }));
+      }
+    }
+
+    function drawSpinWheel(canvas, items, rotAngle) {
+      const ctx = canvas.getContext("2d");
+      if (!ctx || !items || !items.length) return;
+      const w = canvas.width, h = canvas.height;
+      const cx = w / 2, cy = h / 2, r = Math.min(cx, cy) - 6;
+      const n = items.length;
+      const slice = (Math.PI * 2) / n;
+      const colors = ["#0f2439", "#b45309", "#15803d", "#1d4ed8", "#9333ea", "#be123c", "#0f766e", "#374151"];
+      ctx.clearRect(0, 0, w, h);
+      for (let i = 0; i < n; i++) {
+        const a0 = rotAngle + i * slice;
+        const a1 = a0 + slice;
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.arc(cx, cy, r, a0, a1);
+        ctx.closePath();
+        ctx.fillStyle = colors[i % colors.length];
+        ctx.fill();
+        ctx.strokeStyle = "#ffffff";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(a0 + slice / 2);
+        ctx.textAlign = "right";
+        ctx.fillStyle = "#ffffff";
+        ctx.font = "bold 11px Inter, sans-serif";
+        const label = String(items[i]).slice(0, 22);
+        ctx.fillText(label, r - 10, 4);
+        ctx.restore();
+      }
+      ctx.beginPath();
+      ctx.arc(cx, cy, 14, 0, Math.PI * 2);
+      ctx.fillStyle = "#ffffff";
+      ctx.fill();
+      ctx.strokeStyle = "#0f2439";
+      ctx.lineWidth = 3;
+      ctx.stroke();
+    }
+
+    function playSpinWheel(items, winnerIndex, winnerText) {
+      const modal = document.getElementById("wheel-modal");
+      const cvs = document.getElementById("wheel-canvas");
+      const resEl = document.getElementById("wheel-result");
+      if (!modal || !cvs || !items || !items.length) return;
+      if (wheelAnimId) cancelAnimationFrame(wheelAnimId);
+      modal.classList.remove("hidden");
+      resEl.classList.add("hidden");
+      const n = items.length;
+      const slice = (Math.PI * 2) / n;
+      // Top pointer sits at -PI/2; target angle aligns winnerIndex center to -PI/2
+      const targetCenter = -Math.PI / 2 - (winnerIndex + 0.5) * slice;
+      const totalRot = targetCenter + Math.PI * 2 * 6;
+      const dur = 4200;
+      const start = Date.now();
+      function frame() {
+        const t = Math.min(1, (Date.now() - start) / dur);
+        const eased = 1 - Math.pow(1 - t, 3);
+        drawSpinWheel(cvs, items, eased * totalRot);
+        if (t < 1) {
+          wheelAnimId = requestAnimationFrame(frame);
+        } else {
+          resEl.textContent = `🎉 ${winnerText}`;
+          resEl.classList.remove("hidden");
+          launchConfetti();
+        }
+      }
+      frame();
+    }
+
+    function handleServerMsg(msg) {
+      if (!msg || typeof msg !== "object") return;
+      clearTimeout(hbTimeout);
+      if (msg.type === "pong") {
+        return;
+      } else if (msg.type === "error") {
+        setJoinBusy(false);
+        document.getElementById("join-err").textContent = msg.message;
+      } else if (msg.type === "joined") {
+        setJoinBusy(false);
+        playerId = msg.player_id;
+        sessionId = msg.session_id;
+        joined = true;
+        localStorage.setItem("tda_session_id", sessionId);
+        localStorage.setItem("tda_player_id", playerId);
+        localStorage.setItem("tda_player_name", playerName);
+        document.getElementById("top-score").classList.remove("hidden");
+        offlineLocalIdx = null;
+        applyPrefs();
+        flushOfflineQueue();
+      } else if (msg.type === "sync_ack") {
+        offlineQueue = offlineQueue.filter(it => it.session_id !== sessionId);
+        saveOfflineQueue();
+        if (msg.synced > 0) {
+          showLiveAlert(`☁️ Synced ${msg.synced} offline answer(s) to scoreboard!`, "ask_reply");
+        }
+      } else if (msg.type === "quiz_bundle") {
+        if (msg.data) storeQuizBundle(msg.data);
+      } else if (msg.type === "wheel_spin") {
+        playSpinWheel(msg.items, msg.winner_index, msg.winner_text);
+      } else if (msg.type === "kicked") {
+        joined = false;
+        stopHeartbeat();
+        setJoinBusy(false);
+        localStorage.removeItem("tda_player_id");
+        showView("view-join");
+        applyPrefs();
+        document.getElementById("join-err").textContent = "You were removed from the session.";
+      } else if (msg.type === "reaction") {
+        spawnEmoji(msg.emoji, msg.name);
+      } else if (msg.type === "media_updated") {
+        loadMediaManifest(msg.media);
+      } else if (msg.type === "meme") {
+        flashMeme(msg.url, msg.name ? `${msg.name}: ${msg.caption || ""}` : msg.caption);
+      } else if (msg.type === "sound") {
+        playSfx(msg.sfx);
+        const lbl = msg.emoji || (mediaMap && mediaMap.soundEmojis && mediaMap.soundEmojis[msg.sfx]) || { claps: "👏", boo: "👎", drumroll: "🥁", bruh: "💀" }[msg.sfx] || "🔊";
+        spawnEmoji(lbl, msg.name);
+      } else if (msg.type === "notice") {
+        showLiveAlert(msg.message, "notice");
+      } else if (msg.type === "lifeline_alert") {
+        showLiveAlert(msg.text, msg.kind || "");
+      } else if (msg.type === "ask_request") {
+        activeAskReq = msg;
+        renderFriendAskBar();
+      } else if (msg.type === "state" && joined) {
+        renderState(msg);
+      }
+    }
+
+    function sendJoinWithTimeout(sock) {
+      clearTimeout(joinWaitTimer);
+      sock.send(JSON.stringify({ type: "join", player_id: playerId, name: playerName, icon: playerIcon }));
+      if (!joined) {
+        joinWaitTimer = setTimeout(() => {
+          if (!joined) {
+            setJoinBusy(false);
+            document.getElementById("join-err").textContent = "Host is not live yet — ask Sir to open Host Panel and tap Join again.";
+          }
+        }, 4500);
+      }
+    }
+
+    function connectWS(autoJoin = false, force = false) {
+      if (!window.supabase || typeof window.supabase.createClient !== "function") {
+        setJoinBusy(false);
+        document.getElementById("join-err").textContent = "Realtime library failed to load. Check internet and refresh.";
+        return;
+      }
+      if (!force && ws && (ws.readyState === 1 || ws.readyState === 0)) {
+        if (ws.readyState === 1 && autoJoin && playerName) sendJoinWithTimeout(ws);
+        return;
+      }
+      if (ws) { try { ws.close(); } catch (e) {} ws = null; }
+      stopHeartbeat();
+
+      if (!sbClient) {
+        sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
+          realtime: { params: { eventsPerSecond: 20 } }
+        });
+      }
+      if (sbChannel) {
+        try { sbClient.removeChannel(sbChannel); } catch (e) {}
+        sbChannel = null;
+      }
+
+      const ch = sbClient.channel(CHANNEL_NAME, {
+        config: { broadcast: { self: false, ack: false } }
+      });
+      sbChannel = ch;
+
+      const sock = {
+        _ch: ch,
+        readyState: 0,
+        send(str) {
+          if (this.readyState !== 1) throw new Error("Not open");
+          const msgObj = typeof str === "string" ? JSON.parse(str) : str;
+          ch.send({ type: "broadcast", event: "p2h", payload: { cid: clientId, msg: msgObj } });
+        },
+        close() {
+          this.readyState = 3;
+          try { sbClient.removeChannel(ch); } catch (e) {}
+        }
+      };
+      ws = sock;
+
+      ch.on("broadcast", { event: "h2p" }, ({ payload }) => {
+        if (ws !== sock || !payload || !payload.msg) return;
+        if (payload.to !== "*" && payload.to !== clientId) return;
+        if (payload.msg.type === "joined") clearTimeout(joinWaitTimer);
+        handleServerMsg(payload.msg);
+      });
+
+      ch.subscribe((status) => {
+        if (ws !== sock) return;
+        if (status === "SUBSCRIBED") {
+          sock.readyState = 1;
+          reconnAttempts = 0;
+          clearTimeout(reconnTimer);
+          document.getElementById("reconn-bar").classList.add("hidden");
+          document.getElementById("join-err").textContent = "";
+          startHeartbeat();
+          if (autoJoin && playerName) {
+            sendJoinWithTimeout(sock);
+          }
+        } else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT" || status === "CLOSED") {
+          sock.readyState = 3;
+          stopHeartbeat();
+          setJoinBusy(false);
+          if (joined) scheduleReconnect(false);
+          else document.getElementById("join-err").textContent = "Network issue connecting to room. Tap Join again.";
+        }
+      });
+    }
+
+    window.addEventListener("beforeunload", () => {
+      if (ws && ws.readyState === 1 && joined) {
+        try { ws.send(JSON.stringify({ type: "bye" })); } catch (e) {}
+      }
+    });
+
+    document.getElementById("reconn-now-btn").onclick = () => {
+      reconnAttempts = 0;
+      connectWS(true, true);
+    };
+    window.addEventListener("online", () => {
+      if (joined) {
+        flushOfflineQueue();
+        if (!ws || ws.readyState !== 1) connectWS(true, true);
+      }
+    });
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible" && joined) {
+        if (!ws || ws.readyState !== 1) connectWS(true, true);
+        else { try { ws.send(JSON.stringify({ type: "ping" })); } catch (e) {} }
+      }
+    });
+
+    document.getElementById("join-btn").onclick = () => {
+      const name = document.getElementById("name-input").value.trim();
+      if (!name) { document.getElementById("join-err").textContent = "Please enter your name."; return; }
+      document.getElementById("join-err").textContent = "";
+      playerName = name;
+      setJoinBusy(true);
+      if (!ws || ws.readyState !== 1) connectWS(true, true);
+      else ws.send(JSON.stringify({ type: "join", player_id: playerId, name: playerName, icon: playerIcon }));
+    };
+    document.getElementById("name-input").addEventListener("keydown", e => {
+      if (e.key === "Enter") document.getElementById("join-btn").click();
+    });
+
+    document.querySelectorAll(".react-btn").forEach(btn => {
+      btn.onclick = () => {
+        if (ws && ws.readyState === 1 && joined) {
+          ws.send(JSON.stringify({ type: "reaction", emoji: btn.dataset.emoji }));
+          document.querySelectorAll(".react-btn").forEach(b => b.disabled = true);
+          setTimeout(() => document.querySelectorAll(".react-btn").forEach(b => b.disabled = false), 1500);
+        }
+      };
+    });
+
+
+    document.getElementById("stu-pause-btn").onclick = () => {
+      if (ws && ws.readyState === 1) ws.send(JSON.stringify({ type: "pause_test" }));
+    };
+    document.getElementById("stu-resume-btn").onclick = () => {
+      if (ws && ws.readyState === 1) ws.send(JSON.stringify({ type: "resume_test" }));
+    };
+    document.getElementById("stu-rev-pause-btn").onclick = () => {
+      if (ws && ws.readyState === 1) ws.send(JSON.stringify({ type: "pause_test" }));
+    };
+    document.getElementById("stu-rev-resume-btn").onclick = () => {
+      if (ws && ws.readyState === 1) ws.send(JSON.stringify({ type: "resume_test" }));
+    };
+
+    document.getElementById("ll-nakal").onclick = () => {
+      document.getElementById("ask-target-pop").classList.add("hidden");
+      if (ws && ws.readyState === 1 && joined) {
+        ws.send(JSON.stringify({ type: "use_nakal" }));
+      }
+    };
+    document.getElementById("ll-fifty").onclick = () => {
+      document.getElementById("ask-target-pop").classList.add("hidden");
+      if (ws && ws.readyState === 1 && joined) {
+        ws.send(JSON.stringify({ type: "use_fifty" }));
+      }
+    };
+    document.getElementById("ll-ask").onclick = () => {
+      const pop = document.getElementById("ask-target-pop");
+      if (!latestState || !ws || ws.readyState !== 1 || !joined) return;
+      const others = (latestState.leaderboard || []).filter(p => p.connected && p.id !== playerId);
+      if (!others.length) {
+        showLiveAlert("Koi dost online nahi hai abhi! 😅", "notice");
+        return;
+      }
+      if (others.length === 1) {
+        sendAskFriend(others[0].id);
+        return;
+      }
+      if (!pop.classList.contains("hidden")) {
+        pop.classList.add("hidden");
+        return;
+      }
+      pop.innerHTML = `<span>Kisse poochu?</span>` +
+        others.map(o => `<button type="button" class="ask-target-btn" onclick="sendAskFriend('${escapeHtml(o.id)}')">${fmtName(o.icon, o.name)}</button>`).join("") +
+        `<button type="button" class="ask-target-btn" onclick="sendAskFriend('all')">Sabse 🙋</button>`;
+      pop.classList.remove("hidden");
+    };
+
+    document.getElementById("conf-pakka").onclick = () => setConfidence("pakka");
+    document.getElementById("conf-tukka").onclick = () => setConfidence("tukka");
+    document.getElementById("wheel-close-btn").onclick = () => document.getElementById("wheel-modal").classList.add("hidden");
+    document.getElementById("offline-next-btn").onclick = () => {
+      const nextIdx = (offlineLocalIdx !== null ? offlineLocalIdx : renderedQuestionIdx) + 1;
+      openOfflineQuestion(nextIdx);
+    };
+    document.getElementById("btn-flag-tricky").onclick = () => {
+      if (ws && ws.readyState === 1 && joined) {
+        ws.send(JSON.stringify({ type: "flag_tricky" }));
+      }
+    };
+    document.getElementById("btn-toggle-jugaad").onclick = () => {
+      const row = document.getElementById("jugaad-input-row");
+      row.classList.toggle("hidden");
+      if (!row.classList.contains("hidden")) document.getElementById("jugaad-input").focus();
+    };
+    function submitJugaad() {
+      const inp = document.getElementById("jugaad-input");
+      const txt = inp.value.trim();
+      if (!txt || !ws || ws.readyState !== 1 || !joined) return;
+      ws.send(JSON.stringify({ type: "save_jugaad", text: txt }));
+      inp.value = "";
+      document.getElementById("jugaad-input-row").classList.add("hidden");
+    }
+    document.getElementById("jugaad-save-btn").onclick = submitJugaad;
+    document.getElementById("jugaad-input").addEventListener("keydown", e => {
+      if (e.key === "Enter") submitJugaad();
+    });
+
+
+    function bindSfxButtons() {
+      document.querySelectorAll(".sfx-btn").forEach(btn => {
+        btn.onclick = () => {
+          if (ws && ws.readyState === 1 && joined) {
+            ws.send(JSON.stringify({ type: "sound", sfx: btn.dataset.sfx, emoji: btn.dataset.emoji || "🔊" }));
+            document.querySelectorAll(".sfx-btn").forEach(b => b.disabled = true);
+            setTimeout(() => document.querySelectorAll(".sfx-btn").forEach(b => b.disabled = false), 2200);
+          }
+        };
+      });
+    }
+    bindSfxButtons();
+
+    document.getElementById("custom-msg-toggle").onclick = () => {
+      document.getElementById("meme-pop").classList.add("hidden");
+      const pop = document.getElementById("custom-msg-pop");
+      pop.classList.toggle("hidden");
+      if (!pop.classList.contains("hidden")) document.getElementById("custom-msg-input").focus();
+    };
+    document.getElementById("meme-pop-toggle").onclick = () => {
+      document.getElementById("custom-msg-pop").classList.add("hidden");
+      document.getElementById("meme-pop").classList.toggle("hidden");
+    };
+    document.querySelectorAll(".quick-msg-chip").forEach(btn => {
+      btn.onclick = () => {
+        if (!ws || ws.readyState !== 1 || !joined) return;
+        ws.send(JSON.stringify({ type: "reaction", emoji: btn.dataset.qmsg }));
+        document.getElementById("custom-msg-pop").classList.add("hidden");
+      };
+    });
+    function sendStudentMeme(url, caption) {
+      if (!ws || ws.readyState !== 1 || !joined) return;
+      ws.send(JSON.stringify({ type: "flash_meme", url, caption }));
+      document.getElementById("meme-pop").classList.add("hidden");
+    }
+    function sendCustomMsg() {
+      const inp = document.getElementById("custom-msg-input");
+      const txt = inp.value.trim();
+      if (!txt || !ws || ws.readyState !== 1 || !joined) return;
+      ws.send(JSON.stringify({ type: "reaction", emoji: txt }));
+      inp.value = "";
+      document.getElementById("custom-msg-pop").classList.add("hidden");
+    }
+    document.getElementById("custom-msg-send").onclick = sendCustomMsg;
+    document.getElementById("custom-msg-input").addEventListener("keydown", e => {
+      if (e.key === "Enter") sendCustomMsg();
+    });
+
+    function fmtDelta(d) { return d > 0 ? `+${d}` : (d < 0 ? `${d}` : ""); }
+
+    function buildQuestionOptions(options) {
+      const wrap = document.getElementById("q-options");
+      wrap.innerHTML = "";
+      options.forEach((optText, idx) => {
+        const card = document.createElement("div");
+        card.className = "opt-card";
+        card.id = `opt-card-${idx}`;
+
+        const rowInner = document.createElement("div");
+        rowInner.className = "opt-row-inner";
+
+        const btn = document.createElement("button");
+        btn.className = "opt-btn";
+        btn.id = `opt-btn-${idx}`;
+        btn.innerHTML = `<span class="opt-key mono">${LETTERS[idx]}</span><span>${escapeHtml(optText)}</span>`;
+        btn.onclick = () => {
+          if (pendingAnswer && pendingAnswer.qIdx === renderedQuestionIdx) return;
+          const conf = currentConfidence || "";
+          const elapsed = Math.max(0.1, Math.round(((Date.now() - qRenderedAt) / 1000) * 100) / 100);
+          pendingAnswer = { qIdx: renderedQuestionIdx, choice: idx, confidence: conf };
+          for (let i = 0; i < 4; i++) {
+            const c = document.getElementById(`opt-card-${i}`);
+            const b = document.getElementById(`opt-btn-${i}`);
+            if (b) b.disabled = true;
+            if (c) {
+              c.classList.add("locked");
+              c.classList.toggle("picked", i === idx);
+              c.classList.toggle("dimmed", i !== idx);
+            }
+          }
+          document.getElementById("lifeline-bar").classList.add("hidden");
+          const pcb = document.getElementById("post-conf-bar");
+          if (pcb) pcb.classList.remove("hidden");
+          // Slow-net safety net: ALWAYS save local backup first; cleared only when server confirms!
+          const tappedQIdx = renderedQuestionIdx;
+          queueOfflineAnswer(tappedQIdx, idx, elapsed, conf);
+          clearTimeout(answerRetryTimer);
+
+          if (ws && ws.readyState === 1 && offlineLocalIdx === null) {
+            document.getElementById("q-status").textContent = "Saving answer...";
+            try { ws.send(JSON.stringify({ type: "answer", choice: idx, confidence: conf })); } catch (e) {}
+            // If slow/stalled socket does not confirm within 2.5s, auto-retry via HTTP!
+            answerRetryTimer = setTimeout(() => {
+              if (pendingAnswer && pendingAnswer.qIdx === tappedQIdx) {
+                document.getElementById("q-status").textContent = "⏳ Slow network — answer saved locally & retrying automatically...";
+                flushOfflineQueue();
+                if (cachedBundle && cachedBundle.questions && tappedQIdx + 1 < cachedBundle.questions.length && (!ws || ws.readyState !== 1)) {
+                  document.getElementById("offline-nav-wrap").classList.remove("hidden");
+                }
+              }
+            }, 2500);
+            return;
+          }
+          // Offline / disconnected path
+          document.getElementById("q-status").textContent = "📴 Offline — Answer saved locally! Will auto-sync to marks when network returns.";
+          if (cachedBundle && cachedBundle.questions && tappedQIdx + 1 < cachedBundle.questions.length) {
+            document.getElementById("offline-nav-wrap").classList.remove("hidden");
+          }
+          flushOfflineQueue();
+        };
+
+        const crossBtn = document.createElement("button");
+        crossBtn.type = "button";
+        crossBtn.className = "opt-cross-btn";
+        crossBtn.title = "Cross out distractor";
+        crossBtn.textContent = "✕";
+        crossBtn.onclick = (e) => { e.stopPropagation(); toggleCrossOption(idx); };
+
+        rowInner.appendChild(btn);
+        rowInner.appendChild(crossBtn);
+
+        const votersRow = document.createElement("div");
+        votersRow.className = "live-voters-row";
+        votersRow.id = `opt-voters-${idx}`;
+
+        card.appendChild(rowInner);
+        card.appendChild(votersRow);
+        wrap.appendChild(card);
+      });
+    }
+
+    function renderState(st) {
+      latestState = st;
+      const onFire = Boolean(st.me && st.me.streak >= 3);
+      document.getElementById("view-question").classList.toggle("on-fire", onFire);
+      document.getElementById("view-reveal").classList.toggle("on-fire", onFire);
+
+      if (st.bundle_id) ensureQuizBundle(st.bundle_id);
+      renderBatchMission(st.phase === "LOBBY" ? null : st.batch_mission);
+
+      if (st.me) {
+        const unit = st.scoring_mode === "fun" ? " pts" : "";
+        const streak = st.me.streak >= 3 ? ` · 🔥${st.me.streak}x` : (st.me.streak === 2 ? ` · 2x` : "");
+        const shield = st.me.shield ? " 🛡️" : "";
+        document.getElementById("top-score").textContent = `${st.me.score}${unit}${streak}${shield}`;
+      }
+
+      if (st.phase === "LOBBY") {
+        clearInterval(timerInterval);
+        clearInterval(revealInterval);
+        startLobbyCountdown(st.starts_in, st.scheduled_label);
+        renderedQuestionIdx = -1;
+        showView("view-lobby");
+        document.getElementById("lobby-title").textContent = st.quiz_title || "Waiting for Quiz to Start";
+        document.getElementById("lobby-sub").textContent =
+          `${st.subject} · ${st.total_questions} Questions · ${st.time_limit}s per question`;
+        const active = st.leaderboard.filter(p => p.connected);
+        document.getElementById("lobby-count").textContent = active.length;
+        document.getElementById("lobby-players").innerHTML = active.map(p =>
+          `<div class="chip ${p.id === playerId ? "me" : ""}">${fmtName(p.icon, p.name)}</div>`
+        ).join("");
+      }
+
+      else if (st.phase === "QUESTION") {
+        clearInterval(lobbyInterval);
+        clearInterval(revealInterval);
+        clearInterval(debateTimer);
+        clearInterval(awardTimer);
+        offlineLocalIdx = null;
+        document.getElementById("offline-nav-wrap").classList.add("hidden");
+        showView("view-question");
+        document.getElementById("q-progress").textContent = `Q${st.current_index + 1} / ${st.total_questions}`;
+        document.getElementById("q-answered").textContent = `${st.answered_count}/${st.connected_count} answered`;
+        document.getElementById("q-text").textContent = st.question.text;
+
+        const modePill = document.getElementById("q-mode-pill");
+        if (st.is_redemption) {
+          modePill.className = "mode-pill redemption";
+          modePill.textContent = "⚡ REDEMPTION ROUND — 10s";
+        } else if (st.question.is_flashback) {
+          modePill.className = "mode-pill flashback";
+          modePill.textContent = "🕰️ FLASHBACK — Yaad hai ya bhool gaye?";
+        } else if (st.question.is_rapid_fire) {
+          modePill.className = "mode-pill rapid";
+          modePill.textContent = "⚡ FINAL 3 — RAPID FIRE (10s)";
+        } else {
+          modePill.className = "mode-pill hidden";
+          modePill.textContent = "";
+        }
+
+        if (lastPhase !== "QUESTION" || renderedQuestionIdx !== st.current_index) {
+          renderedQuestionIdx = st.current_index;
+          crossedOpts = new Set();
+          currentConfidence = "";
+          const bp = document.getElementById("conf-pakka");
+          const bt = document.getElementById("conf-tukka");
+          if (bp) bp.classList.remove("active-pakka");
+          if (bt) bt.classList.remove("active-tukka");
+          qRenderedAt = Date.now();
+          buildQuestionOptions(st.question.options);
+          document.getElementById("ask-target-pop").classList.add("hidden");
+          if (activeAskReq && activeAskReq.q_index !== st.current_index) {
+            activeAskReq = null;
+            renderFriendAskBar();
+          }
+        }
+
+        const qLim = st.question.q_time_limit || st.time_limit;
+        const unlockIn = st.question.options_unlock_in || 0;
+        clearInterval(thinkTimer);
+        const tfBox = document.getElementById("think-first-box");
+        const optsWrap = document.getElementById("q-options");
+        if (unlockIn > 0 && !st.test_paused) {
+          tfBox.classList.remove("hidden");
+          optsWrap.classList.add("hidden");
+          let tRem = unlockIn;
+          const tickThink = () => {
+            const s = Math.max(1, Math.ceil(tRem));
+            document.getElementById("think-first-num").textContent = String(s);
+            tRem -= 0.2;
+            if (tRem <= 0) {
+              clearInterval(thinkTimer);
+              tfBox.classList.add("hidden");
+              optsWrap.classList.remove("hidden");
+              qRenderedAt = Date.now();
+              if (latestState && latestState.phase === "QUESTION" && !latestState.my_choice && latestState.my_choice !== 0) {
+                document.getElementById("lifeline-bar").classList.remove("hidden");
+              }
+              startLocalTimer(qLim, qLim, false);
+            }
+          };
+          tickThink();
+          thinkTimer = setInterval(tickThink, 200);
+          startLocalTimer(qLim, qLim, true);
+        } else {
+          tfBox.classList.add("hidden");
+          optsWrap.classList.remove("hidden");
+          startLocalTimer(st.question.remaining, qLim, st.test_paused);
+        }
+
+        const stuPauseBtn = document.getElementById("stu-pause-btn");
+        const stuPauseBanner = document.getElementById("stu-pause-banner");
+        const stuResumeBtn = document.getElementById("stu-resume-btn");
+        stuPauseBtn.classList.toggle("hidden", !st.allow_student_pause || st.test_paused);
+        stuPauseBanner.classList.toggle("hidden", !st.test_paused);
+        if (st.test_paused) {
+          document.getElementById("stu-pause-text").textContent = `Test Paused by ${st.paused_by_name || "Host"}`;
+          stuResumeBtn.classList.toggle("hidden", !st.paused_by_me);
+        }
+
+        const ansList = st.answered_list || [];
+        document.getElementById("live-answered-chips").innerHTML = ansList.length
+          ? ansList.map(a => `<span class="chip done">✓ ${fmtName(a.icon, a.name)}</span>`).join("")
+          : `<span class="muted" style="font-size:0.78rem;">Waiting for first answer...</span>`;
+
+        let myChoice = st.my_choice;
+        if (myChoice !== null && myChoice !== undefined) {
+          pendingAnswer = null;
+          clearTimeout(answerRetryTimer);
+          clearQueuedAnswer(st.current_index);
+          if (st.my_confidence !== undefined && st.my_confidence !== null) {
+            currentConfidence = st.my_confidence;
+            const bp = document.getElementById("conf-pakka");
+            const bt = document.getElementById("conf-tukka");
+            if (bp) bp.classList.toggle("active-pakka", currentConfidence === "pakka");
+            if (bt) bt.classList.toggle("active-tukka", currentConfidence === "tukka");
+          }
+        } else if (pendingAnswer && pendingAnswer.qIdx !== st.current_index) {
+          pendingAnswer = null;
+        } else if (pendingAnswer && pendingAnswer.qIdx === st.current_index) {
+          if (ws && ws.readyState === 1) {
+            try { ws.send(JSON.stringify({ type: "answer", choice: pendingAnswer.choice, confidence: pendingAnswer.confidence || "" })); } catch (e) {}
+          }
+        }
+        const effectiveChoice = (myChoice !== null && myChoice !== undefined)
+          ? myChoice
+          : (pendingAnswer && pendingAnswer.qIdx === st.current_index ? pendingAnswer.choice : null);
+        const locked = (effectiveChoice !== null && effectiveChoice !== undefined);
+        const liveVoters = st.live_option_voters || null;
+        const hiddenOpts = new Set(st.hidden_options || []);
+        const friendHints = st.friend_hints || [];
+
+        for (let idx = 0; idx < 4; idx++) {
+          const card = document.getElementById(`opt-card-${idx}`);
+          const btn = document.getElementById(`opt-btn-${idx}`);
+          const vrow = document.getElementById(`opt-voters-${idx}`);
+          if (!card || !btn || !vrow) continue;
+
+          const isHidden = hiddenOpts.has(idx);
+          btn.disabled = locked || st.test_paused || isHidden;
+          card.classList.toggle("locked", locked || isHidden);
+          card.classList.toggle("eliminated", isHidden);
+          card.classList.toggle("picked", locked && effectiveChoice === idx);
+          card.classList.toggle("dimmed", locked && effectiveChoice !== idx);
+
+          const vPills = (liveVoters && liveVoters[idx] && liveVoters[idx].length)
+            ? liveVoters[idx].map(v => `<span class="voter-pill">${fmtName(v.icon, v.name)}</span>`)
+            : [];
+          const hPills = friendHints
+            .filter(h => h.choice === idx)
+            .map(h => `<span class="voter-pill hint-pill">🤝 ${escapeHtml(h.from)}</span>`);
+          vrow.innerHTML = vPills.concat(hPills).join("");
+        }
+
+        const llBar = document.getElementById("lifeline-bar");
+        const meObj = st.me || {};
+        const postConfBar = document.getElementById("post-conf-bar");
+        if (postConfBar) postConfBar.classList.toggle("hidden", !locked || st.test_paused);
+        if (locked || st.test_paused || (st.question.options_unlock_in || 0) > 0) {
+          llBar.classList.add("hidden");
+          document.getElementById("ask-target-pop").classList.add("hidden");
+        } else {
+          llBar.classList.remove("hidden");
+          const nLeft = meObj.nakal_left ?? 0;
+          const fLeft = meObj.fifty_left ?? 0;
+          const aLeft = meObj.ask_left ?? 0;
+          document.getElementById("ll-nakal-cnt").textContent = nLeft;
+          document.getElementById("ll-fifty-cnt").textContent = fLeft;
+          document.getElementById("ll-ask-cnt").textContent = aLeft;
+          document.getElementById("ll-nakal").disabled = nLeft <= 0 || Boolean(st.nakal_used_here);
+          document.getElementById("ll-fifty").disabled = fLeft <= 0 || Boolean(st.fifty_used_here);
+          document.getElementById("ll-ask").disabled = aLeft <= 0 || Boolean(st.ask_used_here);
+        }
+
+        document.getElementById("q-status").textContent = st.test_paused
+          ? "Test is paused. Timer will resume shortly."
+          : (pendingAnswer ? "Saving answer..." : (locked ? "Answer locked. Waiting for remaining students..." : "Select one option before the timer ends."));
+      }
+
+      else if (st.phase === "DEBATE") {
+        clearInterval(timerInterval);
+        clearInterval(thinkTimer);
+        clearInterval(lobbyInterval);
+        clearInterval(revealInterval);
+        clearInterval(debateTimer);
+        if (activeAskReq) { activeAskReq = null; renderFriendAskBar(); }
+        showView("view-debate");
+        const deb = st.debate || {};
+        document.getElementById("debate-q-text").textContent = st.question.text;
+        let dRem = deb.remaining || 15;
+        const dTick = () => {
+          document.getElementById("debate-timer").textContent = `${Math.max(0, Math.ceil(dRem))}s`;
+          dRem -= 0.5;
+          if (dRem < 0) clearInterval(debateTimer);
+        };
+        dTick();
+        debateTimer = setInterval(dTick, 500);
+
+        const ov = deb.option_voters || [[],[],[],[]];
+        const myCh = st.my_choice;
+        document.getElementById("debate-options").innerHTML = st.question.options.map((optText, idx) => {
+          const voters = ov[idx] || [];
+          const isMine = myCh === idx;
+          const vHtml = voters.length
+            ? voters.map(v => `<span class="voter-pill">${fmtName(v.icon, v.name)}</span>`).join("")
+            : `<span class="muted" style="font-size:0.74rem;">—</span>`;
+          return `
+            <div class="reveal-opt ${isMine ? "correct" : ""}">
+              <div class="reveal-head">
+                <span>${isMine ? "★ " : ""}${LETTERS[idx]}. ${escapeHtml(optText)}</span>
+                <span class="muted mono">${voters.length}</span>
+              </div>
+              <div class="reveal-voters">${vHtml}</div>
+            </div>
+          `;
+        }).join("");
+
+        const actEl = document.getElementById("debate-actions");
+        const stEl = document.getElementById("debate-status");
+        if (myCh === null || myCh === undefined) {
+          actEl.innerHTML = "";
+          stEl.textContent = "You did not answer this question — watch the debate!";
+        } else if (deb.i_decided) {
+          actEl.innerHTML = "";
+          stEl.textContent = `✓ Decision locked! (${deb.decided_count || 0}/${deb.total_voters || 0} ready)`;
+        } else {
+          const switchBtns = [0,1,2,3].filter(i => i !== myCh).map(i =>
+            `<button type="button" class="ll-btn mono" onclick="sendDebateSwitch(${i})">🔄 Switch to ${LETTERS[i]}</button>`
+          ).join("");
+          actEl.innerHTML = `
+            <button type="button" class="ll-btn" style="background:var(--primary);color:#fff;border-color:var(--primary);" onclick="sendDebateKeep()">✓ Keep ${LETTERS[myCh]}</button>
+            ${switchBtns}
+          `;
+          stEl.textContent = `Argue your case! Keep ${LETTERS[myCh]} or switch once (${deb.decided_count || 0}/${deb.total_voters || 0} ready).`;
+        }
+      }
+
+      else if (st.phase === "REVEAL") {
+        clearInterval(thinkTimer);
+        clearInterval(debateTimer);
+        pendingAnswer = null;
+        clearInterval(timerInterval);
+        clearInterval(lobbyInterval);
+        if (activeAskReq) { activeAskReq = null; renderFriendAskBar(); }
+        const revPauseBanner = document.getElementById("stu-rev-pause-banner");
+        revPauseBanner.classList.toggle("hidden", !st.test_paused);
+        document.getElementById("stu-rev-pause-btn").classList.toggle("hidden", !st.allow_student_pause || st.test_paused);
+        if (st.test_paused) {
+          document.getElementById("stu-rev-pause-text").textContent = `Test Paused by ${st.paused_by_name || "Host"}`;
+          document.getElementById("stu-rev-resume-btn").classList.toggle("hidden", !st.paused_by_me);
+        }
+        startRevealCountdown(st.reveal_remaining, st.current_index + 1 >= st.total_questions, st.auto_paused || st.test_paused, st.reveal_duration);
+        showView("view-reveal");
+        const rev = st.reveal;
+        const myChoice = st.my_choice;
+        const gotRight = myChoice === rev.correct;
+
+        // No automatic reveal sounds — only play when a user taps a soundboard emoji
+        const banterBox = document.getElementById("reveal-banter");
+        const banterParts = [rev.group_banter, rev.personal_banter].filter(Boolean);
+        if (banterParts.length) {
+          banterBox.classList.remove("hidden");
+          banterBox.innerHTML = banterParts.map(t => `<div>${escapeHtml(t)}</div>`).join("");
+        } else {
+          banterBox.classList.add("hidden");
+        }
+        document.getElementById("reveal-meme-img").classList.add("hidden");
+
+        const banner = document.getElementById("reveal-banner");
+        const delta = st.me ? st.me.last_delta : 0;
+        if (gotRight) {
+          const streakTxt = (st.me && st.me.streak >= 2) ? ` · ${st.me.streak}x Streak` : "";
+          banner.className = "result-banner win";
+          banner.textContent = `Correct (${fmtDelta(delta)})${streakTxt}`;
+        } else if (myChoice === null || myChoice === undefined) {
+          banner.className = "result-banner lose";
+          banner.textContent = "Time's up — no option selected.";
+        } else {
+          banner.className = "result-banner lose";
+          banner.textContent = delta < 0 ? `Incorrect (${delta})` : "Incorrect";
+        }
+
+        document.getElementById("reveal-q-text").textContent = st.question.text;
+        const totalVotes = rev.option_voters.reduce((acc, arr) => acc + arr.length, 0);
+
+        document.getElementById("reveal-options").innerHTML = st.question.options.map((optText, idx) => {
+          const voters = rev.option_voters[idx] || [];
+          const pct = totalVotes > 0 ? Math.round((voters.length / totalVotes) * 100) : 0;
+          const isCorr = idx === rev.correct;
+          const isMyWrong = (myChoice === idx && !isCorr);
+          const cls = isCorr ? "correct" : (isMyWrong ? "my-wrong" : "");
+          const voterHtml = voters.length
+            ? voters.map(v => {
+                const tTag = (v.time_taken !== undefined && v.time_taken !== null)
+                  ? `<span class="voter-time mono">· ${v.time_taken}s${v.fastest ? " ⚡" : ""}</span>` : "";
+                const llTag = (v.lifelines && v.lifelines.length)
+                  ? `<span class="voter-time"> ${v.lifelines.map(escapeHtml).join(" ")}</span>` : "";
+                const cTag = v.confidence === "pakka" ? `<span class="voter-time"> 🎯</span>` : (v.confidence === "tukka" ? `<span class="voter-time"> 🎲</span>` : "");
+                return `<span class="voter-pill">${fmtName(v.icon, v.name)}${tTag}${cTag}${llTag}</span>`;
+              }).join("")
+            : `<span class="muted" style="font-size:0.76rem;">No picks</span>`;
+
+          return `
+            <div class="reveal-opt ${cls}">
+              <div class="reveal-bar" style="width:${pct}%"></div>
+              <div class="reveal-head">
+                <span>${isCorr ? "✓ " : ""}${LETTERS[idx]}. ${escapeHtml(optText)}</span>
+                <span class="muted mono">${voters.length} (${pct}%)</span>
+              </div>
+              <div class="reveal-voters">${voterHtml}</div>
+            </div>
+          `;
+        }).join("");
+
+        const unEl = document.getElementById("reveal-unanswered");
+        unEl.textContent = rev.unanswered.length
+          ? "Did not answer: " + rev.unanswered.map(u => (u.icon ? u.icon + " " : "") + u.name).join(", ")
+          : "";
+
+        const expEl = document.getElementById("reveal-explanation");
+        const corrText = `${LETTERS[rev.correct]}. ${st.question.options[rev.correct] || ""}`;
+        if (rev.explanation || !gotRight) {
+          expEl.classList.remove("hidden");
+          expEl.classList.toggle("wrong-focus", !gotRight);
+          expEl.innerHTML = `<div class="exp-corr-lead">✓ Correct Answer: ${escapeHtml(corrText)}</div>` +
+            (rev.explanation ? `<div>${escapeHtml(rev.explanation)}</div>` : "");
+        } else {
+          expEl.classList.add("hidden");
+        }
+
+        const jugEl = document.getElementById("reveal-jugaad-box");
+        if (rev.jugaad && rev.jugaad.text) {
+          jugEl.classList.remove("hidden");
+          jugEl.textContent = `💡 Desi Jugaad (${rev.jugaad.by || "Tip"}): ${rev.jugaad.text}`;
+        } else {
+          jugEl.classList.add("hidden");
+        }
+        const trickyBtn = document.getElementById("btn-flag-tricky");
+        if (rev.tricky_flagged) {
+          trickyBtn.textContent = "⭐ Saved to Tricky Bank";
+          trickyBtn.disabled = true;
+        } else {
+          trickyBtn.textContent = "⭐ Mark Tricky";
+          trickyBtn.disabled = false;
+        }
+        if (lastPhase !== "REVEAL") {
+          document.getElementById("jugaad-input-row").classList.add("hidden");
+        }
+
+        document.getElementById("reveal-lb").innerHTML = st.leaderboard.map(p => `
+          <div class="lb-row ${p.id === playerId ? "me" : ""}">
+            <div class="lb-left">
+              <span class="lb-rank mono">#${p.rank}</span>
+              <span>${fmtName(p.icon, p.name)}${p.streak >= 3 ? ` <span style="color:var(--accent);font-size:0.76rem;font-weight:800;">🔥${p.streak}</span>` : ""}${p.shield ? ` <span title="Streak Shield Active">🛡️</span>` : ""}</span>
+            </div>
+            <div class="mono">
+              <strong>${p.score}</strong>
+              ${p.last_delta !== 0 ? `<span style="color:${p.last_delta > 0 ? "var(--green)" : "var(--red)"};font-size:0.78rem;"> (${fmtDelta(p.last_delta)})</span>` : ""}
+            </div>
+          </div>
+        `).join("");
+      }
+
+      else if (st.phase === "FINISHED") {
+        clearInterval(timerInterval);
+        clearInterval(lobbyInterval);
+        clearInterval(revealInterval);
+        if (activeAskReq) { activeAskReq = null; renderFriendAskBar(); }
+        if (lastPhase !== "FINISHED") launchConfetti();
+        showView("view-finished");
+        document.getElementById("fin-title").textContent = `${st.quiz_title} · ${st.total_questions} Questions`;
+
+        const top3 = st.leaderboard.slice(0, 3);
+        const labels = ["1st Place", "2nd Place", "3rd Place"];
+        document.getElementById("podium").innerHTML = [0, 1, 2].map(i => {
+          const p = top3[i];
+          if (!p) return `<div class="podium-card"><div class="podium-rank">${labels[i]}</div><div class="muted" style="margin-top:8px;">—</div></div>`;
+          return `
+            <div class="podium-card ${i === 0 ? "first" : ""}">
+              <div class="podium-rank">${labels[i]}</div>
+              <div class="podium-name">${fmtName(p.icon, p.name)}</div>
+              <div class="podium-score mono">${p.score}</div>
+            </div>
+          `;
+        }).join("");
+
+        clearInterval(awardTimer);
+        const avCard = document.getElementById("award-vote-card");
+        if (st.award_vote) {
+          const av = st.award_vote;
+          avCard.classList.remove("hidden");
+          document.getElementById("award-vote-prompt").textContent = `🗳️ ${av.prompt}`;
+          const btnsEl = document.getElementById("award-vote-btns");
+          const subEl = document.getElementById("award-vote-sub");
+          if (av.open) {
+            let aRem = av.remaining || 10;
+            const tickAv = () => {
+              subEl.textContent = av.i_voted
+                ? `✓ Vote cast! Results in ${Math.max(0, Math.ceil(aRem))}s (${av.voted_count}/${av.total_players} voted)`
+                : `Tap a classmate · ${Math.max(0, Math.ceil(aRem))}s left`;
+              aRem -= 0.5;
+              if (aRem < 0) clearInterval(awardTimer);
+            };
+            tickAv();
+            awardTimer = setInterval(tickAv, 500);
+            btnsEl.innerHTML = av.i_voted ? "" : st.leaderboard.map(p =>
+              `<button type="button" class="ask-target-btn" onclick="castAwardVote('${escapeHtml(p.id)}')">${fmtName(p.icon, p.name)}</button>`
+            ).join("");
+          } else {
+            subEl.textContent = av.winner_name ? `🏆 Winner: ${av.winner_name}!` : "Voting ended — no votes cast.";
+            const tallyItems = st.leaderboard
+              .map(p => ({ p, c: (av.tally && av.tally[p.id]) || 0 }))
+              .filter(x => x.c > 0)
+              .sort((a, b) => b.c - a.c);
+            btnsEl.innerHTML = tallyItems.map(x =>
+              `<span class="chip">${fmtName(x.p.icon, x.p.name)} · <strong>${x.c}</strong></span>`
+            ).join("");
+          }
+        } else {
+          avCard.classList.add("hidden");
+        }
+
+        document.getElementById("fin-lb").innerHTML = st.leaderboard.map(p => `
+          <div class="lb-row ${p.id === playerId ? "me" : ""}">
+            <div class="lb-left">
+              <span class="lb-rank mono">#${p.rank}</span>
+              <div>
+                <div>${fmtName(p.icon, p.name)}${p.shield ? " 🛡️" : ""}</div>
+                ${p.pb_badge ? `<div class="pb-tag">${escapeHtml(p.pb_badge)}</div>` : ""}
+              </div>
+            </div>
+            <div style="text-align:right;">
+              <strong class="mono">${p.score}</strong>
+              <div class="muted" style="font-size:0.74rem;">${escapeHtml(p.vibe_title || "")} · ${p.correct_count} right · ${p.wrong_count} wrong</div>
+            </div>
+          </div>
+        `).join("");
+
+        const repSec = document.getElementById("my-report-section");
+        if (st.my_report && st.my_report.items && st.my_report.items.length) {
+          window._lastReport = st.my_report;
+          const r = st.my_report;
+          repSec.classList.remove("hidden");
+          document.getElementById("my-report-summary").innerHTML = `
+            <div class="stat-box"><div class="stat-val mono" style="color:var(--green);">${r.correct_count}</div><div class="stat-lbl">Correct</div></div>
+            <div class="stat-box"><div class="stat-val mono" style="color:var(--red);">${r.wrong_count}</div><div class="stat-lbl">Wrong</div></div>
+            <div class="stat-box"><div class="stat-val mono" style="color:var(--accent);">${r.skipped_count}</div><div class="stat-lbl">Skipped</div></div>
+            <div class="stat-box"><div class="stat-val mono">${r.accuracy}%</div><div class="stat-lbl">Accuracy</div></div>
+          `;
+          const mistakeCount = r.items.filter(x => x.status !== "correct").length;
+          document.getElementById("rf-mistakes").textContent = `Mistakes (${mistakeCount})`;
+          document.getElementById("rf-all").textContent = `All (${r.items.length})`;
+          document.getElementById("rf-correct").textContent = `Correct (${r.correct_count})`;
+          if (lastPhase !== "FINISHED") {
+            window._revFilter = mistakeCount > 0 ? "mistakes" : "all";
+            window._revCursor = 0;
+            window._revMode = "step";
+          }
+          renderReviewUI();
+        } else {
+          repSec.classList.add("hidden");
+        }
+      }
+
+      currentPhaseForBg = st.phase;
+      updateMemeLock(st.phase, st.question ? st.question.remaining : 0, (st.question && st.question.q_time_limit) || st.time_limit);
+      syncBgMusic();
+      lastPhase = st.phase;
+    }
+
+
+    window._lastReport = null;
+    window._revFilter = "mistakes";
+    window._revCursor = 0;
+    window._revMode = "step";
+
+    function renderSingleReviewCard(it) {
+      const tStr = it.time_taken !== null ? `${it.time_taken}s` : "Not answered";
+      const optsHtml = (it.options || []).map((optText, i) => {
+        const isCorr = i === it.correct_index;
+        const isMyWrong = (it.chosen_index === i && !isCorr);
+        const cls = isCorr ? "is-correct" : (isMyWrong ? "is-wrong" : "");
+        const tag = isCorr ? (it.chosen_index === i ? "✓ Your Answer (Correct)" : "✓ Correct Answer")
+          : (isMyWrong ? "✕ Your Answer" : "");
+        return `
+          <div class="rev-opt-row ${cls}">
+            <span><strong class="mono">${LETTERS[i]}.</strong> ${escapeHtml(optText)}</span>
+            ${tag ? `<span style="font-size:0.72rem;font-weight:800;white-space:nowrap;">${tag}</span>` : ""}
+          </div>
+        `;
+      }).join("");
+
+      return `
+        <div class="report-item ${it.status}">
+          <div class="report-top">
+            <span class="mono">Question ${it.index} · ${tStr}</span>
+            <span class="badge-status ${it.status}">${it.status}</span>
+          </div>
+          <div style="font-weight:700;font-size:0.96rem;margin-bottom:10px;line-height:1.42;">${escapeHtml(it.question)}</div>
+          ${optsHtml}
+          ${it.explanation ? `<div class="explanation-box" style="margin-top:8px;">Note: ${escapeHtml(it.explanation)}</div>` : ""}
+        </div>
+      `;
+    }
+
+    function renderReviewUI() {
+      const r = window._lastReport;
+      if (!r || !r.items) return;
+      document.querySelectorAll("[data-rf]").forEach(b => b.classList.toggle("active", b.dataset.rf === window._revFilter));
+      document.getElementById("rf-view-toggle").textContent = window._revMode === "step" ? "Show All List" : "Step-by-Step View";
+
+      const filtered = r.items.filter(it => {
+        if (window._revFilter === "mistakes") return it.status !== "correct";
+        if (window._revFilter === "correct") return it.status === "correct";
+        return true;
+      });
+
+      const dotsEl = document.getElementById("review-dots");
+      const itemsEl = document.getElementById("my-report-items");
+      const navEl = document.getElementById("review-step-nav");
+
+      if (!filtered.length) {
+        dotsEl.innerHTML = "";
+        navEl.classList.add("hidden");
+        itemsEl.innerHTML = `<p class="muted" style="text-align:center;padding:14px;">${
+          window._revFilter === "mistakes" ? "Great job — zero mistakes in this quiz!" : "No questions in this filter."
+        }</p>`;
+        return;
+      }
+
+      if (window._revCursor >= filtered.length) window._revCursor = 0;
+
+      if (window._revMode === "step") {
+        dotsEl.innerHTML = filtered.map((it, pos) =>
+          `<button type="button" class="q-dot mono ${it.status} ${pos === window._revCursor ? "current" : ""}" onclick="jumpReview(${pos})">Q${it.index}</button>`
+        ).join("");
+        itemsEl.innerHTML = renderSingleReviewCard(filtered[window._revCursor]);
+        navEl.classList.remove("hidden");
+        document.getElementById("rev-step-pos").textContent = `${window._revCursor + 1} / ${filtered.length}`;
+        document.getElementById("rev-prev-btn").disabled = window._revCursor <= 0;
+        document.getElementById("rev-next-btn").disabled = window._revCursor >= filtered.length - 1;
+      } else {
+        dotsEl.innerHTML = "";
+        navEl.classList.add("hidden");
+        itemsEl.innerHTML = filtered.map(renderSingleReviewCard).join("");
+      }
+    }
+
+    function jumpReview(pos) { window._revCursor = pos; renderReviewUI(); }
+
+    document.querySelectorAll("[data-rf]").forEach(btn => {
+      btn.onclick = () => { window._revFilter = btn.dataset.rf; window._revCursor = 0; renderReviewUI(); };
+    });
+    document.getElementById("rf-view-toggle").onclick = () => {
+      window._revMode = window._revMode === "step" ? "list" : "step";
+      renderReviewUI();
+    };
+    document.getElementById("rev-prev-btn").onclick = () => { if (window._revCursor > 0) { window._revCursor--; renderReviewUI(); } };
+    document.getElementById("rev-next-btn").onclick = () => { window._revCursor++; renderReviewUI(); };
+
+    connectWS(Boolean(playerId && playerName));
+  </script>
+</body>
+</html>
