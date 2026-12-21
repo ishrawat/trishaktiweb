@@ -3376,14 +3376,22 @@ question	option_a	option_b	option_c	option_d	correct_index	explanation"></textar
     function saveCustomMedia(d) {
       try { localStorage.setItem("tda_gh_custom_media", JSON.stringify(d)); } catch (e) {}
     }
+    function getHiddenSounds() {
+      try { return JSON.parse(localStorage.getItem("tda_gh_hidden_sounds") || "[]") || []; } catch (e) { return []; }
+    }
+    function saveHiddenSounds(arr) {
+      try { localStorage.setItem("tda_gh_hidden_sounds", JSON.stringify(arr)); } catch (e) {}
+    }
     function getMergedMedia() {
       const cust = getCustomMedia();
+      const hidden = new Set(getHiddenSounds());
       const sMap = new Map();
-      (baseMediaManifest.sounds || []).forEach(s => sMap.set(s.key, s));
-      (cust.sounds || []).forEach(s => sMap.set(s.key, s));
+      (baseMediaManifest.sounds || []).forEach(s => { if (!hidden.has(s.key)) sMap.set(s.key, s); });
+      (cust.sounds || []).forEach(s => { if (!hidden.has(s.key)) sMap.set(s.key, s); });
       const mList = [...(baseMediaManifest.memes || []), ...(cust.memes || [])];
-      return { sounds: Array.from(sMap.values()), memes: mList };
+      return { sounds: Array.from(sMap.values()), memes: mList, hidden_sounds: Array.from(hidden) };
     }
+    
     function renderHostMediaUI() {
       const data = getMergedMedia();
       hostMediaMap = { sounds: {}, soundEmojis: {}, memes: data.memes };
@@ -3399,9 +3407,14 @@ question	option_a	option_b	option_c	option_d	correct_index	explanation"></textar
           <div style="font-weight:700;font-size:0.8rem;">${escapeHtml(s.emoji || "🔊")} ${escapeHtml(s.label)}</div>
           <div style="display:flex;gap:4px;">
             <button type="button" class="btn btn-soft" style="padding:3px 7px;font-size:0.74rem;" onclick="sendHost({type:'sound', sfx:'${escapeHtml(s.key)}', emoji:'${escapeHtml(s.emoji || "🔊")}'})">Play</button>
-            ${custSKeys.has(s.key) ? `<button type="button" class="btn btn-danger" style="padding:3px 7px;font-size:0.74rem;" onclick="removeCustomSound('${escapeHtml(s.key)}')">✕</button>` : ""}
+            <button type="button" class="btn btn-danger" style="padding:3px 7px;font-size:0.74rem;" onclick="removeCustomSound('${escapeHtml(s.key)}')" title="Hide / Remove">✕</button>
           </div>
         </div>`).join("") : `<p class="muted" style="font-size:0.78rem;">No sounds loaded.</p>`;
+      if (getHiddenSounds().length) {
+        sList.innerHTML += `<button type="button" class="btn btn-soft" style="width:100%;margin-top:6px;font-size:0.74rem;padding:4px 8px;" onclick="restoreDefaultSounds()">↺ Restore Hidden Sounds (${getHiddenSounds().length})</button>`;
+      }
+      const hiddenSet = new Set(data.hidden_sounds || []);
+      document.querySelectorAll(".host-sfx-btn").forEach(b => b.classList.toggle("hidden", hiddenSet.has(b.dataset.sfx)));
 
       const mList = document.getElementById("m-memes-list");
       mList.innerHTML = data.memes.length ? data.memes.map((m, i) => `
@@ -3416,8 +3429,10 @@ question	option_a	option_b	option_c	option_d	correct_index	explanation"></textar
           </div>
         </div>`).join("") : `<p class="muted" style="font-size:0.78rem;">No memes/GIFs yet. Paste a GIF URL above!</p>`;
 
-      const builtin = new Set(["bg","claps","boo","drumroll","bruh","correct","wrong"]);
-      const extraSfx = data.sounds.filter(s => !builtin.has(s.key));
+const hiddenSfx = new Set(data.hidden_sounds || []);
+      document.querySelectorAll("#reaction-bar > .sfx-btn").forEach(b => b.classList.toggle("hidden", hiddenSfx.has(b.dataset.sfx)));
+      const builtin = new Set(["bg","claps","boo","bruh","drumroll","correct","wrong"]);
+      const extra = (data.sounds || []).filter(s => !builtin.has(s.key));
       const cSfxEl = document.getElementById("host-custom-sfx");
       if (extraSfx.length) {
         cSfxEl.classList.remove("hidden");
@@ -3439,11 +3454,20 @@ question	option_a	option_b	option_c	option_d	correct_index	explanation"></textar
       renderHostMediaUI();
       room.broadcastEvent({ type: "media_updated", media: getMergedMedia() });
     }
-    function removeCustomSound(key) {
+   function removeCustomSound(key) {
       const c = getCustomMedia();
       c.sounds = c.sounds.filter(s => s.key !== key);
-      saveCustomMedia(c); broadcastMediaSync();
+      saveCustomMedia(c);
+      const h = new Set(getHiddenSounds());
+      h.add(key);
+      saveHiddenSounds(Array.from(h));
+      broadcastMediaSync();
     }
+    function restoreDefaultSounds() {
+      saveHiddenSounds([]);
+      broadcastMediaSync();
+    }
+    
     function removeCustomMeme(url) {
       const c = getCustomMedia();
       c.memes = c.memes.filter(m => m.url !== url);
