@@ -1,0 +1,53 @@
+{
+  "sounds": [
+    {
+      "key": "claps",
+      "label": "Claps",
+      "emoji": "👏",
+      "url": "./sounds/claps.wav"
+    },
+    {
+      "key": "boo",
+      "label": "Sad Trombone",
+      "emoji": "👎",
+      "url": "./sounds/boo.wav"
+    },
+    {
+      "key": "bruh",
+      "label": "Bruh Drop",
+      "emoji": "💀",
+      "url": "./sounds/bruh.wav"
+    },
+    {
+      "key": "drumroll",
+      "label": "Drumroll",
+      "emoji": "🥁",
+      "url": "./sounds/drumroll.wav"
+    },
+    {
+      "key": "airhorn",
+      "label": "Airhorn",
+      "emoji": "📯",
+      "url": "./sounds/airhorn.wav"
+    },
+    {
+      "key": "cricket",
+      "label": "Crickets",
+      "emoji": "🦗",
+      "url": "./sounds/cricket.wav"
+    },
+    {
+      "key": "rimshot",
+      "label": "Ba-Dum-Tss",
+      "emoji": "😂",
+      "url": "./sounds/rimshot.wav"
+    },
+    {
+      "key": "bell",
+      "label": "Quiz Bell",
+      "emoji": "🔔",
+      "url": "./sounds/bell.wav"
+    }
+  ],
+  "memes": []
+}
