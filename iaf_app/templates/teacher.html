@@ -3,15 +3,20 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#0f3d8a">
-  <title>IAF Group Y - Teacher Panel</title>
+  <meta name="theme-color" content="#0b2545">
+  <title>Trishakti Defence Academy, Bhim — IAF Group Y Teacher Panel</title>
   <link rel="stylesheet" href="{{ base }}/static/style.css">
 </head>
 <body>
   <header class="topbar">
     <div class="brand">
-      <div class="brand-badge">Y</div>
-      <div>IAF Group Y<small>Teacher Panel</small></div>
+      <div class="brand-badge" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20"/><path d="M8 5l4-3 4 3"/><path d="M5 8c0 5 3 8 7 8s7-3 7-8"/><path d="M5 8H3"/><path d="M19 8h2"/></svg>
+      </div>
+      <div>
+        <div class="brand-name">Trishakti Defence Academy, Bhim</div>
+        <small>IAF Group Y &middot; Teacher Panel</small>
+      </div>
     </div>
     <div class="grow"></div>
     <span id="teacher-chip" class="chip info hidden">Teacher</span>
@@ -21,7 +26,16 @@
 
   <!-- login -->
   <section id="login-view" class="wrap narrow hidden">
-    <div class="card stack">
+    <div class="card stack login-box">
+      <div class="login-brand">
+        <div class="brand-badge" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20"/><path d="M8 5l4-3 4 3"/><path d="M5 8c0 5 3 8 7 8s7-3 7-8"/><path d="M5 8H3"/><path d="M19 8h2"/></svg>
+        </div>
+        <div>
+          <strong>Trishakti Defence Academy, Bhim</strong>
+          <span>IAF Group Y &middot; Teacher Panel</span>
+        </div>
+      </div>
       <h2>Teacher login</h2>
       <p class="muted" style="margin:0">Enter the teacher passcode to open the panel.</p>
       <form id="login-form" class="stack">
@@ -209,6 +223,10 @@
       </div>
     </div>
   </section>
+
+  <footer class="site-foot">
+    <strong>Trishakti Defence Academy, Bhim</strong><span class="dot">&middot;</span>IAF Group Y Teacher Panel
+  </footer>
 
   <div id="modal-root"></div>
   <div id="toast" class="toast hidden" role="status"></div>
