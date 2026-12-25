@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0f3d8a">
+  <title>IAF Group Y - Teacher Panel</title>
+  <link rel="stylesheet" href="{{ base }}/static/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-badge">Y</div>
+      <div>IAF Group Y<small>Teacher Panel</small></div>
+    </div>
+    <div class="grow"></div>
+    <span id="teacher-chip" class="chip info hidden">Teacher</span>
+    <a class="btn small ghost hidden" id="open-student-link" href="{{ base }}/student" target="_blank" rel="noopener">Student view</a>
+    <button id="logout-btn" class="btn small ghost hidden" type="button">Log out</button>
+  </header>
+
+  <!-- login -->
+  <section id="login-view" class="wrap narrow hidden">
+    <div class="card stack">
+      <h2>Teacher login</h2>
+      <p class="muted" style="margin:0">Enter the teacher passcode to open the panel.</p>
+      <form id="login-form" class="stack">
+        <div class="field">
+          <label for="passcode">Passcode</label>
+          <input id="passcode" type="password" autocomplete="current-password" required>
+        </div>
+        <button class="btn primary block" type="submit" id="login-btn">Open Teacher Panel</button>
+        <div id="login-error" class="banner bad hidden"></div>
+      </form>
+    </div>
+  </section>
+
+  <!-- app -->
+  <section id="app-view" class="wrap hidden">
+    <div class="tabs" role="tablist">
+      <button class="tab active" type="button" data-tab="bank">Question Bank</button>
+      <button class="tab" type="button" data-tab="homeworks">Homeworks</button>
+      <button class="tab" type="button" data-tab="students">Students</button>
+    </div>
+
+    <!-- ============================ BANK ============================ -->
+    <div id="tab-bank" class="tab-panel stack">
+      <div class="card">
+        <div class="filters">
+          <div class="field"><label for="f-subject">Subject</label><select id="f-subject"><option value="">All subjects</option></select></div>
+          <div class="field"><label for="f-topic">Topic</label><select id="f-topic"><option value="">All topics</option></select></div>
+          <div class="field"><label for="f-micro">Micro-topic</label><select id="f-micro"><option value="">All micro-topics</option></select></div>
+          <div class="field"><label for="f-difficulty">Difficulty</label>
+            <select id="f-difficulty">
+              <option value="">All levels</option>
+              <option value="normal">Normal</option>
+              <option value="medium">Medium</option>
+              <option value="tough">Tough</option>
+            </select>
+          </div>
+          <div class="field"><label for="f-source">Source</label>
+            <select id="f-source">
+              <option value="">All sources</option>
+              <option value="pyq">PYQ</option>
+              <option value="generated">Generated</option>
+            </select>
+          </div>
+          <div class="field"><label for="f-flagged">Flag</label>
+            <select id="f-flagged">
+              <option value="">Any</option>
+              <option value="1">Flagged only</option>
+              <option value="0">Not flagged</option>
+            </select>
+          </div>
+          <div class="field wide"><label for="f-q">Search text</label>
+            <input id="f-q" type="text" placeholder="Search question, option or explanation...">
+          </div>
+        </div>
+        <div class="row" style="margin-top:10px">
+          <button id="f-apply" class="btn primary small" type="button">Apply filters</button>
+          <button id="f-reset" class="btn small" type="button">Reset</button>
+          <div class="grow"></div>
+          <button id="import-toggle" class="btn small" type="button">Bulk upload</button>
+        </div>
+      </div>
+
+      <div id="import-card" class="card stack hidden">
+        <h3>Bulk upload questions</h3>
+        <p class="muted small" style="margin:0">Paste JSON or CSV, or choose a file. Subject, topic and micro-topic must match the locked taxonomy. <code>correct_answer</code> is a letter (A-D) or the exact text of one option.</p>
+        <div class="row">
+          <div class="field" style="min-width:140px"><label for="imp-format">Format</label>
+            <select id="imp-format"><option value="json">JSON</option><option value="csv">CSV</option></select>
+          </div>
+          <div class="field grow"><label for="imp-file">Load from file (optional)</label>
+            <input id="imp-file" type="file" accept=".json,.csv,application/json,text/csv,text/plain">
+          </div>
+        </div>
+        <div class="field"><label for="imp-data">Data</label>
+          <textarea id="imp-data" rows="8" spellcheck="false" placeholder='[{"subject":"Maths","topic":"Percentage","micro_topic":"...","difficulty":"normal","text":"...","options":["a","b","c","d"],"correct_answer":"B","explanation":"..."}]'></textarea>
+        </div>
+        <div class="row">
+          <button id="imp-run" class="btn primary small" type="button">Upload questions</button>
+          <button id="imp-template" class="btn small" type="button">Fill sample</button>
+        </div>
+        <div id="imp-result"></div>
+      </div>
+
+      <div class="row between" style="gap:8px">
+        <div id="bank-summary" class="muted small">Loading...</div>
+        <div class="row" style="gap:6px">
+          <label class="small muted" for="per-page">Per page</label>
+          <select id="per-page" style="min-height:34px;width:auto;padding:4px 8px">
+            <option value="10">10</option>
+            <option value="20" selected>20</option>
+            <option value="50">50</option>
+          </select>
+        </div>
+      </div>
+      <div id="bank-list" class="stack"></div>
+      <div id="bank-pager" class="pager hidden">
+        <button id="bank-prev" class="btn small" type="button">&larr; Prev</button>
+        <span id="bank-page-label" class="small muted"></span>
+        <button id="bank-next" class="btn small" type="button">Next &rarr;</button>
+      </div>
+    </div>
+
+    <!-- ============================ HOMEWORKS ============================ -->
+    <div id="tab-homeworks" class="tab-panel stack hidden">
+      <div class="card stack" id="builder-card">
+        <div class="row between">
+          <h3 id="builder-title">New homework</h3>
+          <button id="builder-cancel" class="btn small hidden" type="button">Cancel edit</button>
+        </div>
+        <div class="row" style="align-items:flex-end">
+          <div class="field grow" style="min-width:200px"><label for="hb-title">Title</label>
+            <input id="hb-title" type="text" maxlength="120" placeholder="e.g. 26 Dec - Percentage Practice (Set 2)">
+          </div>
+        </div>
+        <div class="field"><label for="hb-note">Note for students (optional)</label>
+          <input id="hb-note" type="text" maxlength="500" placeholder="Solve in your notebook, then mark done.">
+        </div>
+        <div class="row">
+          <div class="field" style="min-width:170px"><label for="hb-mode">Mode</label>
+            <select id="hb-mode">
+              <option value="sheet">Sheet (show questions, Mark Done)</option>
+              <option value="tap">Tap to answer (graded)</option>
+            </select>
+          </div>
+          <label class="check" style="margin-top:18px"><input id="hb-show" type="checkbox"> Show Answer Key to students</label>
+        </div>
+        <hr class="divider">
+        <div class="builder-grid">
+          <div class="stack">
+            <div class="section-title" style="margin:0">Pick questions</div>
+            <div class="filters">
+              <div class="field"><label for="hp-subject">Subject</label><select id="hp-subject"><option value="">All subjects</option></select></div>
+              <div class="field"><label for="hp-topic">Topic</label><select id="hp-topic"><option value="">All topics</option></select></div>
+              <div class="field"><label for="hp-difficulty">Difficulty</label>
+                <select id="hp-difficulty">
+                  <option value="">All levels</option>
+                  <option value="normal">Normal</option>
+                  <option value="medium">Medium</option>
+                  <option value="tough">Tough</option>
+                </select>
+              </div>
+              <div class="field"><label for="hp-count">How many</label>
+                <input id="hp-count" type="number" min="1" max="50" value="10">
+              </div>
+            </div>
+            <div class="row">
+              <button id="hp-pick-random" class="btn primary small" type="button">Pick random</button>
+              <button id="hp-pick-first" class="btn small" type="button">Pick in order</button>
+            </div>
+            <div id="hp-info" class="muted small"></div>
+            <button id="hb-publish" class="btn primary block" type="button">Publish homework</button>
+          </div>
+          <div class="stack">
+            <div class="section-title" style="margin:0">Selected <span id="hb-sel-count">(0)</span></div>
+            <div id="hb-selected" class="stack" style="gap:6px"></div>
+            <div id="hb-sel-empty" class="empty" style="padding:12px">No questions picked yet.</div>
+            <button id="hb-clear" class="btn small" type="button">Clear all selected</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="section-title">Published homework</div>
+      <div id="hw-cards" class="stack"></div>
+      <div id="hw-detail" class="card stack hidden"></div>
+    </div>
+
+    <!-- ============================ STUDENTS ============================ -->
+    <div id="tab-students" class="tab-panel stack hidden">
+      <div class="card stack">
+        <h3>Add student</h3>
+        <form id="st-form" class="row">
+          <div class="field grow" style="min-width:200px"><label for="st-name">Student name</label>
+            <input id="st-name" type="text" maxlength="60" placeholder="e.g. Kabir Singh" required>
+          </div>
+          <button class="btn primary" type="submit" style="align-self:flex-end">Add student</button>
+        </form>
+        <p class="muted small" style="margin:0">Students tap their name in the student view. No email or login is needed.</p>
+      </div>
+      <div class="card">
+        <div class="tbl-wrap"><table class="tbl">
+          <thead><tr><th>Name</th><th>Added</th><th></th></tr></thead>
+          <tbody id="st-list"></tbody>
+        </table></div>
+        <div id="st-empty" class="empty hidden">No students yet.</div>
+      </div>
+    </div>
+  </section>
+
+  <div id="modal-root"></div>
+  <div id="toast" class="toast hidden" role="status"></div>
+
+  <script>window.APP_BASE = "{{ base }}";</script>
+  <script src="{{ base }}/static/teacher.js"></script>
+  <script src="{{ base }}/static/teacher_admin.js"></script>
+</body>
+</html>

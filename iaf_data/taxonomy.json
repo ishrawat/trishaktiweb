@@ -1,0 +1,348 @@
+{
+ "locked": true,
+ "version": 1,
+ "source": "IAF Agniveer Vayu Group Y PYQs (data/pyq/iaf_y_pyqs.json)",
+ "subjects": {
+  "English": {
+   "Word Formation / Parts of Speech": [
+    "Noun Form",
+    "Verb Form",
+    "Adjective Form",
+    "Adverb Form",
+    "Prefix & Suffix",
+    "PYQ Mixed"
+   ],
+   "Reading Comprehension": [
+    "Main Idea & Title",
+    "Detail & Fact",
+    "Inference",
+    "Vocabulary in Context",
+    "Author's Purpose & Tone",
+    "PYQ Mixed"
+   ],
+   "Fill in the Blanks": [
+    "Prepositions",
+    "Articles & Determiners",
+    "Conjunctions",
+    "Tenses & Conditionals",
+    "Subject-Verb Agreement",
+    "Modals & Phrasal Verbs",
+    "PYQ Mixed"
+   ],
+   "Error Spotting": [
+    "Subject-Verb Agreement",
+    "Tenses",
+    "Prepositions",
+    "Articles & Determiners",
+    "Pronouns",
+    "Word Usage & Parallelism",
+    "PYQ Mixed"
+   ],
+   "One-Word Substitution": [
+    "People & Professions",
+    "Groups & Collectives",
+    "Places & Institutions",
+    "Qualities & Conditions",
+    "Fear & Science Terms",
+    "PYQ Mixed"
+   ],
+   "Spelling": [
+    "Correctly Spelt Word",
+    "Incorrectly Spelt Word",
+    "PYQ Mixed"
+   ],
+   "Antonyms": [
+    "Direct Antonym",
+    "Antonym in Sentence",
+    "PYQ Mixed"
+   ],
+   "Synonyms": [
+    "Direct Synonym",
+    "Synonym in Sentence",
+    "PYQ Mixed"
+   ],
+   "Direct & Indirect Narration": [
+    "Assertive Sentences",
+    "Interrogative Sentences",
+    "Imperative & Request Sentences",
+    "Exclamatory & Wishes",
+    "PYQ Mixed"
+   ],
+   "Idioms & Phrases": [
+    "Idiom Meaning",
+    "Idiom in Sentence",
+    "PYQ Mixed"
+   ],
+   "Active & Passive Voice": [
+    "Present Tense",
+    "Past Tense",
+    "Future & Modals",
+    "Interrogative & Imperative",
+    "PYQ Mixed"
+   ],
+   "PQRS / Rearrangement": [
+    "Sentence Parts (PQRS)",
+    "Sentence Sequence (ABCD)",
+    "PYQ Mixed"
+   ]
+  },
+  "Maths": {
+   "Simplification & Number System": [
+    "BODMAS & Simplification",
+    "Algebraic Identities",
+    "Fractions & Decimals",
+    "Divisibility & Remainders",
+    "Squares, Cubes & Roots",
+    "PYQ Mixed"
+   ],
+   "Percentage": [
+    "Percentage of a Number",
+    "Percentage Change",
+    "Successive Percentage Change",
+    "Reverse Percentage",
+    "Pass/Fail & Votes",
+    "Consumption & Population",
+    "PYQ Mixed"
+   ],
+   "Ratio & Proportion": [
+    "Division in Ratio",
+    "Ratio: Sum & Difference",
+    "Proportion & Mean Proportional",
+    "Age Ratio",
+    "Mixture & Alligation",
+    "Ratio in Speed & Work",
+    "PYQ Mixed"
+   ],
+   "Profit, Loss & Discount": [
+    "Profit & Loss Percent",
+    "Cost Price & Selling Price",
+    "Marked Price & Discount",
+    "Successive Discount",
+    "Faulty Balance",
+    "Two-Article Transactions",
+    "PYQ Mixed"
+   ],
+   "Simple & Compound Interest": [
+    "Simple Interest",
+    "Amount & Principal",
+    "Compound Interest",
+    "SI-CI Difference",
+    "Sum Becomes n Times",
+    "PYQ Mixed"
+   ],
+   "Time, Speed & Distance / Trains / Boats": [
+    "Basic Speed-Time-Distance",
+    "Average Speed",
+    "Trains",
+    "Boats & Streams",
+    "Relative Speed",
+    "Unit Conversion",
+    "PYQ Mixed"
+   ],
+   "Time & Work / Pipes": [
+    "Two-Person Work",
+    "Combined Work & Efficiency",
+    "Pipes & Cisterns",
+    "Men-Days-Hours",
+    "Alternate Work",
+    "PYQ Mixed"
+   ],
+   "LCM & HCF": [
+    "LCM & HCF Basics",
+    "Product = LCM x HCF",
+    "Ratio with LCM/HCF",
+    "Remainders & Bells",
+    "Co-prime & Consecutive Numbers",
+    "PYQ Mixed"
+   ],
+   "Mensuration (2D & 3D)": [
+    "Rectangle & Square",
+    "Triangle",
+    "Circle",
+    "Cube & Cuboid",
+    "Cylinder, Cone & Sphere",
+    "Paths & Wire Bending",
+    "PYQ Mixed"
+   ],
+   "Basic Probability & Statistics": [
+    "Average & Mean",
+    "Average with Changes",
+    "Probability: Dice",
+    "Probability: Coins",
+    "Probability: Cards",
+    "Probability: Balls & Bags",
+    "PYQ Mixed"
+   ],
+   "Basic Trigonometry": [
+    "Standard Angles",
+    "Trigonometric Ratios",
+    "Identities",
+    "Complementary Angles",
+    "PYQ Mixed"
+   ]
+  },
+  "Reasoning": {
+   "Number & Letter Series": [
+    "Number Series",
+    "Letter Series",
+    "Alphanumeric Series",
+    "Wrong Term",
+    "Missing Number in Matrix",
+    "PYQ Mixed"
+   ],
+   "Non-Verbal Reasoning (Figures)": [
+    "Figure Series",
+    "Odd One Out (Figures)",
+    "Mirror Image",
+    "Water Image",
+    "PYQ Mixed"
+   ],
+   "Analogy & Classification": [
+    "Number Analogy",
+    "Letter Analogy",
+    "Word Analogy",
+    "Odd One Out: Numbers",
+    "Odd One Out: Words & Letters",
+    "PYQ Mixed"
+   ],
+   "Blood Relation": [
+    "Relation Chain",
+    "Pointing to a Person",
+    "Family Puzzle",
+    "Coded Blood Relation",
+    "PYQ Mixed"
+   ],
+   "Coding-Decoding": [
+    "Letter Coding",
+    "Word Pattern Coding",
+    "Number Coding",
+    "Substitution Coding",
+    "PYQ Mixed"
+   ],
+   "Direction & Distance": [
+    "Basic Directions",
+    "Turns & Distance",
+    "Shadow & Sun",
+    "Final Direction",
+    "PYQ Mixed"
+   ],
+   "Clock & Calendar": [
+    "Angle Between Hands",
+    "Clock Time & Hands",
+    "Day of the Week",
+    "Calendar & Odd Days",
+    "PYQ Mixed"
+   ],
+   "Dice & Cube": [
+    "Dice: Opposite Faces",
+    "Dice: Sum Rules",
+    "Painted Cube",
+    "Cube Cutting",
+    "PYQ Mixed"
+   ],
+   "Ranking & Sitting Arrangement": [
+    "Row Ranking",
+    "Linear Arrangement",
+    "Circular Arrangement",
+    "Order & Sequence",
+    "PYQ Mixed"
+   ],
+   "Syllogism & Venn Diagram": [
+    "Syllogism: Two Statements",
+    "Syllogism: Possibility",
+    "Venn: Set Counting",
+    "Venn: Relationship",
+    "PYQ Mixed"
+   ],
+   "Mathematical Operations": [
+    "Symbol Substitution",
+    "Interchange & Balance",
+    "BODMAS with New Symbols",
+    "PYQ Mixed"
+   ]
+  },
+  "GK": {
+   "Static GK (Awards/Books/Capitals/Sports/Firsts)": [
+    "Awards & Honours",
+    "Books & Authors",
+    "Capitals & Currencies",
+    "Sports & Players",
+    "First in India & World",
+    "National Symbols",
+    "PYQ Mixed"
+   ],
+   "Indian Polity & Constitution": [
+    "Constitution & Articles",
+    "Fundamental Rights & Duties",
+    "Parliament & President",
+    "Schedules & Parts",
+    "Judiciary & Amendments",
+    "PYQ Mixed"
+   ],
+   "Indian History": [
+    "Ancient India",
+    "Medieval India",
+    "Modern India & Freedom Struggle",
+    "Social Reformers & Leaders",
+    "Viceroys & Acts",
+    "PYQ Mixed"
+   ],
+   "Indian Geography": [
+    "Rivers & Waterfalls",
+    "Mountains & Peaks",
+    "States & Capitals",
+    "National Parks & Sanctuaries",
+    "Dams, Lakes & Soils",
+    "PYQ Mixed"
+   ],
+   "World Geography": [
+    "Countries & Capitals",
+    "Continents & Deserts",
+    "Oceans, Seas & Straits",
+    "World Mountains & Rivers",
+    "Currencies & Capitals",
+    "PYQ Mixed"
+   ],
+   "General Science (Phy/Chem/Bio)": [
+    "Physics",
+    "Chemistry",
+    "Biology",
+    "Human Body",
+    "Units & Measurements",
+    "PYQ Mixed"
+   ],
+   "Computer Basics": [
+    "Full Forms",
+    "Hardware & Software",
+    "Shortcut Keys",
+    "Internet & Networking",
+    "MS Office & Memory",
+    "PYQ Mixed"
+   ],
+   "Current Affairs & World Affairs": [
+    "Appointments & Leaders",
+    "Awards & Honours 2024-25",
+    "Sports & Events",
+    "Summits & Organisations",
+    "Schemes & Days",
+    "PYQ Mixed"
+   ],
+   "Defence & IAF": [
+    "IAF Aircraft & Systems",
+    "Missiles & Defence Systems",
+    "Ranks & Insignia",
+    "Exercises & Operations",
+    "Defence Institutions & Days",
+    "PYQ Mixed"
+   ],
+   "Art & Culture / Heritage": [
+    "Classical Dances",
+    "Festivals",
+    "Paintings & Crafts",
+    "Monuments & Temples",
+    "Religion & Literature",
+    "PYQ Mixed"
+   ]
+  }
+ }
+}

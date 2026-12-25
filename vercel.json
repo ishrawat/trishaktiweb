@@ -1,0 +1,13 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "functions": {
+    "api/iaf.py": {
+      "includeFiles": "{iaf_app,iaf_data}/**",
+      "maxDuration": 60
+    }
+  },
+  "rewrites": [
+    { "source": "/iaf", "destination": "/api/iaf" },
+    { "source": "/iaf/:path*", "destination": "/api/iaf" }
+  ]
+}

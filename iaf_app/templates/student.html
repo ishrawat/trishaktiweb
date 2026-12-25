@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0f3d8a">
+  <title>IAF Group Y - Homework</title>
+  <link rel="stylesheet" href="{{ base }}/static/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-badge">Y</div>
+      <div>IAF Group Y<small>Homework</small></div>
+    </div>
+    <div class="grow"></div>
+    <span id="who-chip" class="chip info hidden"></span>
+    <button id="switch-btn" class="btn small ghost hidden" type="button">Switch</button>
+  </header>
+
+  <main class="wrap narrow">
+    <!-- name picker -->
+    <section id="view-pick" class="stack hidden">
+      <div class="card">
+        <h2>Who are you?</h2>
+        <p class="muted" style="margin:0 0 12px">Tap your name to see your homework.</p>
+        <div id="picker-list" class="picker-list"></div>
+        <div id="picker-empty" class="empty hidden">No students yet. Ask your teacher to add your name.</div>
+      </div>
+    </section>
+
+    <!-- homework list -->
+    <section id="view-list" class="stack hidden">
+      <div class="section-title">My homework</div>
+      <div id="hw-list" class="stack"></div>
+      <div id="hw-list-empty" class="card empty hidden">No homework yet. Check again later.</div>
+    </section>
+
+    <!-- homework detail -->
+    <section id="view-hw" class="stack hidden">
+      <div class="card" id="hw-shell">
+        <div class="hw-topline">
+          <button id="back-btn" class="btn small back-btn" type="button">&larr; All homework</button>
+          <div class="grow"></div>
+          <span id="hw-count" class="chip"></span>
+        </div>
+        <h2 id="hw-title"></h2>
+        <p id="hw-note" class="muted" style="margin:0 0 10px; white-space:pre-wrap"></p>
+        <div id="hw-meta" class="row" style="gap:6px"></div>
+      </div>
+
+      <div id="hw-status"></div>
+      <div id="q-list" class="stack"></div>
+
+      <div id="hw-actions" class="card">
+        <div class="row between" style="gap:8px">
+          <button id="key-btn" class="btn small hidden" type="button">Show Answer Key</button>
+          <div class="grow"></div>
+          <button id="submit-btn" class="btn primary hidden" type="button">Submit answers</button>
+          <button id="done-btn" class="btn primary hidden" type="button">Mark Done</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast hidden" role="status"></div>
+  <script>window.APP_BASE = "{{ base }}";</script>
+  <script src="{{ base }}/static/student.js"></script>
+</body>
+</html>
