@@ -151,14 +151,13 @@ def err(message, status=400):
 
 
 def is_teacher():
-    return bool(session.get("teacher")) or request.headers.get("X-Passcode") == TEACHER_PASSCODE
+    # Teacher panel is open: no login or passcode is needed.
+    return True
 
 
 def teacher_required(fn):
     @wraps(fn)
     def wrapper(*args, **kwargs):
-        if not is_teacher():
-            return err("Teacher login required", 401)
         return fn(*args, **kwargs)
     return wrapper
 
@@ -212,11 +211,8 @@ def healthz():
 
 @app.post("/api/teacher/login")
 def teacher_login():
-    body = request.get_json(silent=True) or {}
-    if str(body.get("passcode", "")) == TEACHER_PASSCODE:
-        session["teacher"] = True
-        return jsonify({"ok": True})
-    return err("Incorrect passcode", 401)
+    # Kept for compatibility; the panel is open to everyone now.
+    return jsonify({"ok": True})
 
 
 @app.post("/api/teacher/logout")

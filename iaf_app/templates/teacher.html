@@ -19,35 +19,9 @@
       </div>
     </div>
     <div class="grow"></div>
-    <span id="teacher-chip" class="chip info hidden">Teacher</span>
-    <a class="btn small ghost hidden" id="open-student-link" href="{{ base }}/student" target="_blank" rel="noopener">Student view</a>
-    <button id="logout-btn" class="btn small ghost hidden" type="button">Log out</button>
+    <span id="teacher-chip" class="chip info">Teacher</span>
+    <a class="btn small ghost" id="open-student-link" href="{{ base }}/student" target="_blank" rel="noopener">Student view</a>
   </header>
-
-  <!-- login -->
-  <section id="login-view" class="wrap narrow hidden">
-    <div class="card stack login-box">
-      <div class="login-brand">
-        <div class="brand-badge" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20"/><path d="M8 5l4-3 4 3"/><path d="M5 8c0 5 3 8 7 8s7-3 7-8"/><path d="M5 8H3"/><path d="M19 8h2"/></svg>
-        </div>
-        <div>
-          <strong>Trishakti Defence Academy, Bhim</strong>
-          <span>IAF Group Y &middot; Teacher Panel</span>
-        </div>
-      </div>
-      <h2>Teacher login</h2>
-      <p class="muted" style="margin:0">Enter the teacher passcode to open the panel.</p>
-      <form id="login-form" class="stack">
-        <div class="field">
-          <label for="passcode">Passcode</label>
-          <input id="passcode" type="password" autocomplete="current-password" required>
-        </div>
-        <button class="btn primary block" type="submit" id="login-btn">Open Teacher Panel</button>
-        <div id="login-error" class="banner bad hidden"></div>
-      </form>
-    </div>
-  </section>
 
   <!-- app -->
   <section id="app-view" class="wrap hidden">

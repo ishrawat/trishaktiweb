@@ -29,9 +29,6 @@
     opts.credentials = 'same-origin';
     return fetch(BASE + path, opts).then(function (res) {
       return res.json().catch(function () { return {}; }).then(function (data) {
-        if (res.status === 401 && path.indexOf('/api/teacher/') === 0) {
-          showLogin('Session expired. Enter the passcode again.');
-        }
         if (!res.ok) { throw new Error(data.error || ('Request failed (' + res.status + ')')); }
         return data;
       });
@@ -78,48 +75,10 @@
 
   /* ------------------------------------------------------------ auth / views */
 
-  function showLogin(message) {
-    $('app-view').classList.add('hidden');
-    $('login-view').classList.remove('hidden');
-    $('teacher-chip').classList.add('hidden');
-    $('logout-btn').classList.add('hidden');
-    $('open-student-link').classList.add('hidden');
-    var e = $('login-error');
-    if (message) { e.textContent = message; e.classList.remove('hidden'); }
-    else { e.classList.add('hidden'); }
-    $('passcode').value = '';
-    $('passcode').focus();
-  }
-
   function showApp() {
-    $('login-view').classList.add('hidden');
     $('app-view').classList.remove('hidden');
     $('teacher-chip').classList.remove('hidden');
-    $('logout-btn').classList.remove('hidden');
     $('open-student-link').classList.remove('hidden');
-  }
-
-  function login(ev) {
-    if (ev) { ev.preventDefault(); }
-    var pass = $('passcode').value;
-    $('login-btn').disabled = true;
-    api('/api/teacher/login', { method: 'POST', body: JSON.stringify({ passcode: pass }) }).then(function () {
-      $('login-btn').disabled = false;
-      showApp();
-      boot();
-    }).catch(function (e) {
-      $('login-btn').disabled = false;
-      var el = $('login-error');
-      el.textContent = e.message;
-      el.classList.remove('hidden');
-    });
-  }
-
-  function logout() {
-    api('/api/teacher/logout', { method: 'POST', body: '{}' }).catch(function () { /* ignore */ }).then(function () {
-      state.tax = null;
-      showLogin();
-    });
   }
 
   function tabClick(ev) {
@@ -452,14 +411,12 @@
   }
 
   function init() {
-    $('login-form').addEventListener('submit', login);
-    $('logout-btn').addEventListener('click', logout);
     Array.prototype.forEach.call(document.querySelectorAll('.tab'), function (t) {
       t.addEventListener('click', tabClick);
     });
-    api('/api/teacher/me').then(function (data) {
-      if (data.auth) { showApp(); boot(); } else { showLogin(); }
-    }).catch(function () { showLogin(); });
+    // No login: open the panel directly.
+    showApp();
+    boot();
   }
 
   window.T = {
