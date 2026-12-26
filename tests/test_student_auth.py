@@ -49,6 +49,7 @@ class StudentAuthTests(unittest.TestCase):
         finally:
             con.close()
         self.client = server.app.test_client()
+        self.assertEqual(self.client.post("/api/teacher/login", json={"passcode": "iaf2026"}).status_code, 200)
 
     def tearDown(self):
         server.DB_PATH = self.original_db_path

@@ -11,7 +11,8 @@
     perPage: 20,
     total: 0,
     unusedTotal: null,
-    items: []
+    items: [],
+    selected: {}
   };
 
   function $(id) { return document.getElementById(id); }
@@ -81,9 +82,21 @@
   /* ------------------------------------------------------------ auth / views */
 
   function showApp() {
+    $('login-view').classList.add('hidden');
     $('app-view').classList.remove('hidden');
     $('teacher-chip').classList.remove('hidden');
     $('open-student-link').classList.remove('hidden');
+    $('teacher-logout').classList.remove('hidden');
+  }
+
+  function showLogin() {
+    $('app-view').classList.add('hidden');
+    $('login-view').classList.remove('hidden');
+    $('teacher-chip').classList.add('hidden');
+    $('open-student-link').classList.add('hidden');
+    $('teacher-logout').classList.add('hidden');
+    var inp = $('login-pass');
+    if (inp) { inp.focus(); }
   }
 
   function tabClick(ev) {
@@ -237,6 +250,7 @@
       card.innerHTML =
         '<div class="row between" style="gap:8px;align-items:flex-start">' +
           '<div class="row" style="gap:6px">' +
+            '<label class="check small" style="gap:4px" title="Select this question for a homework"><input type="checkbox" data-pick="' + q.id + '"' + (state.selected[q.id] ? ' checked' : '') + '> <span>Select</span></label>' +
             '<span class="chip">#' + q.id + '</span>' +
             '<span class="chip info">' + esc(q.subject) + ' &middot; ' + esc(q.topic) + '</span>' +
             '<span class="chip ' + (q.difficulty === 'tough' ? 'bad' : (q.difficulty === 'medium' ? 'warn' : 'ok')) + '">' + esc(q.difficulty) + '</span>' +
@@ -266,6 +280,46 @@
     $('bank-page-label').textContent = 'Page ' + state.page + ' of ' + state.pages;
     $('bank-prev').disabled = state.page <= 1;
     $('bank-next').disabled = state.page >= state.pages;
+    renderPickbar();
+  }
+
+  function renderPickbar() {
+    var bar = $('bank-pickbar');
+    if (!bar) { return; }
+    var n = Object.keys(state.selected).length;
+    bar.classList.toggle('hidden', n === 0);
+    $('bank-pickinfo').textContent = n + ' question' + (n === 1 ? '' : 's') + ' selected for homework';
+  }
+
+  function pickChange(ev) {
+    var cb = ev.target.closest('input[data-pick]');
+    if (!cb) { return; }
+    var id = parseInt(cb.getAttribute('data-pick'), 10);
+    if (cb.checked) {
+      var q = state.items.filter(function (x) { return x.id === id; })[0];
+      if (q) { state.selected[id] = q; }
+    } else {
+      delete state.selected[id];
+    }
+    renderPickbar();
+  }
+
+  function addPickedToBuilder() {
+    var ids = Object.keys(state.selected);
+    if (!ids.length) { return; }
+    var items = ids.map(function (id) { return state.selected[id]; });
+    if (window.T && T.addQuestionsToBuilder) {
+      var added = T.addQuestionsToBuilder(items);
+      state.selected = {};
+      renderBank();
+      var tabBtn = document.querySelector('.tab[data-tab="homeworks"]');
+      if (tabBtn) { tabBtn.click(); }
+      var card = $('builder-card');
+      if (card) { card.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+      toast('Added ' + added + ' question(s) to the homework builder', 'ok');
+    } else {
+      toast('Homework builder is not ready', 'bad');
+    }
   }
 
   function bankClick(ev) {
@@ -275,6 +329,7 @@
     var act = btn.getAttribute('data-act');
     var q = state.items.filter(function (x) { return x.id === id; })[0];
     if (!q) { return; }
+    if (act === 'del' && state.selected[id]) { delete state.selected[id]; renderPickbar(); }
     if (act === 'edit') { editQuestion(q); }
     else if (act === 'flag') { toggleFlag(q); }
     else if (act === 'del') { deleteQuestion(q); }
@@ -421,6 +476,9 @@
       setupBankFilters();
       setupImport();
       $('bank-list').addEventListener('click', bankClick);
+      $('bank-list').addEventListener('change', pickChange);
+      $('bank-add-builder').addEventListener('click', addPickedToBuilder);
+      $('bank-clear-pick').addEventListener('click', function () { state.selected = {}; renderBank(); });
       loadBank();
       if (window.T && T.setup) { T.setup(); }
     }).catch(function (e) {
@@ -428,19 +486,51 @@
     });
   }
 
+  var booted = false;
+  function bootOnce() {
+    if (booted) { return; }
+    booted = true;
+    boot();
+  }
+
   function init() {
     Array.prototype.forEach.call(document.querySelectorAll('.tab'), function (t) {
       t.addEventListener('click', tabClick);
     });
-    // No login: open the panel directly.
-    showApp();
-    boot();
+    $('login-form').addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      var code = $('login-pass').value.trim();
+      if (!code) { return; }
+      $('login-err').textContent = '';
+      api('/api/teacher/login', { method: 'POST', body: JSON.stringify({ passcode: code }) }).then(function () {
+        $('login-pass').value = '';
+        showApp();
+        bootOnce();
+      }).catch(function (e) {
+        $('login-err').textContent = (e.status === 401) ? 'Wrong passcode. Try again.' : e.message;
+      });
+    });
+    $('teacher-logout').addEventListener('click', function () {
+      api('/api/teacher/logout', { method: 'POST' }).then(function () { location.reload(); })
+        .catch(function () { location.reload(); });
+    });
+    api('/api/teacher/me').then(function (data) {
+      if (data && data.auth) {
+        showApp();
+        bootOnce();
+      } else {
+        showLogin();
+      }
+    }).catch(function () {
+      showLogin();
+    });
   }
 
   window.T = {
     api: api, esc: esc, nl2br: nl2br, toast: toast, fmtDate: fmtDate, fmtDateTime: fmtDateTime,
     openModal: openModal, closeModal: closeModal, state: state, LETTERS: LETTERS,
-    fillSubjectSelect: fillSubjectSelect, fillTopicSelect: fillTopicSelect, fillMicroSelect: fillMicroSelect
+    fillSubjectSelect: fillSubjectSelect, fillTopicSelect: fillTopicSelect, fillMicroSelect: fillMicroSelect,
+    reloadBank: loadBank
   };
 
   if (document.readyState === 'loading') {

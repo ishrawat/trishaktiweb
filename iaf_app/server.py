@@ -7,6 +7,7 @@ Env:  TEACHER_PASSCODE (default 'iaf2026'), APP_PORT (default 5000), APP_DB (def
       APP_SECRET_KEY (required on Vercel; use a long, random secret for signed student sessions)
 """
 import csv
+import hmac
 import io
 import json
 import os
@@ -171,13 +172,14 @@ def ensure_student_auth(con):
 
 
 def is_teacher():
-    # Teacher panel is open: no login or passcode is needed.
-    return True
+    return bool(session.get("teacher"))
 
 
 def teacher_required(fn):
     @wraps(fn)
     def wrapper(*args, **kwargs):
+        if not is_teacher():
+            return err("Teacher login required", 401)
         return fn(*args, **kwargs)
     return wrapper
 
@@ -235,7 +237,11 @@ def healthz():
 
 @app.post("/api/teacher/login")
 def teacher_login():
-    # Kept for compatibility; the panel is open to everyone now.
+    body = request.get_json(silent=True) or {}
+    code = str(body.get("passcode", "")).strip()
+    if not code or not hmac.compare_digest(code, TEACHER_PASSCODE):
+        return err("Wrong passcode", 401)
+    session["teacher"] = True
     return jsonify({"ok": True})
 
 
@@ -469,14 +475,15 @@ def teacher_bulk_flag():
     return jsonify({"ok": True, "updated": len(ids)})
 
 
-def _row_from_import(item, tax):
+def _row_from_import(item, tax, defaults=None):
     """Normalise one uploaded question. Returns (row_dict, error)."""
     if not isinstance(item, dict):
         return None, "not an object"
-    subject = str(item.get("subject", "")).strip()
-    topic = str(item.get("topic", "")).strip()
-    micro = str(item.get("micro_topic", "") or item.get("micro", "")).strip() or "PYQ Mixed"
-    diff = str(item.get("difficulty", "normal")).strip().lower()
+    defaults = defaults or {}
+    subject = str(item.get("subject", "") or defaults.get("subject", "")).strip()
+    topic = str(item.get("topic", "") or defaults.get("topic", "")).strip()
+    micro = str(item.get("micro_topic", "") or item.get("micro", "") or defaults.get("micro_topic", "")).strip() or "PYQ Mixed"
+    diff = str(item.get("difficulty", "") or defaults.get("difficulty", "") or "normal").strip().lower()
     if subject not in tax:
         return None, "unknown subject %r" % subject
     if topic not in tax[subject]:
@@ -523,10 +530,28 @@ def teacher_import():
     body = request.get_json(silent=True) or {}
     fmt = str(body.get("format", "json")).lower()
     data = body.get("data", "")
+    defaults = body.get("defaults") if isinstance(body.get("defaults"), dict) else {}
     tax = taxonomy()
     added, skipped, errors = 0, 0, []
     items = []
-    if fmt == "json":
+    if fmt == "lines":
+        for line in str(data).splitlines():
+            line = line.strip()
+            if not line:
+                continue
+            sep = "|" if "|" in line else ("\t" if "\t" in line else None)
+            if not sep:
+                items.append({})
+                continue
+            parts = [p.strip() for p in line.split(sep)]
+            if len(parts) < 6:
+                items.append({})
+                continue
+            d = {"text": parts[0], "options": parts[1:5], "correct_answer": parts[5]}
+            if len(parts) > 6:
+                d["explanation"] = parts[6]
+            items.append(d)
+    elif fmt == "json":
         try:
             parsed = json.loads(data)
         except Exception as exc:
@@ -545,24 +570,36 @@ def teacher_import():
         if not items:
             return err("CSV has no data rows. First row must be the header.")
     else:
-        return err("format must be json or csv")
+        return err("format must be lines, json or csv")
     con = db()
+    new_ids = []
     for i, item in enumerate(items, 1):
-        row, error = _row_from_import(item, tax)
+        if not item and fmt == "lines":
+            skipped += 1
+            if len(errors) < 25:
+                errors.append({"row": i, "error": "need: question | A | B | C | D | answer (| explanation)"})
+            continue
+        row, error = _row_from_import(item, tax, defaults)
         if error:
             skipped += 1
             if len(errors) < 25:
                 errors.append({"row": i, "error": error})
             continue
-        con.execute(
+        cur = con.execute(
             "INSERT INTO questions (source, subject, topic, micro_topic, difficulty, question_type, text, image_url,"
-            " options, correct_answer, explanation, flagged, meta, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            " options, correct_answer, explanation, flagged, meta, created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?) RETURNING id",
             ("generated", row["subject"], row["topic"], row["micro_topic"], row["difficulty"], row["question_type"],
              row["text"], row["image_url"], json.dumps(row["options"], ensure_ascii=False), row["correct_answer"],
              row["explanation"], 0, json.dumps({"imported": True}), now()))
+        new_ids.append(cur.fetchone()[0])
         added += 1
     con.commit()
-    return jsonify({"added": added, "skipped": skipped, "errors": errors})
+    out_items = []
+    if new_ids:
+        marks = ",".join("?" * len(new_ids))
+        rows = {r["id"]: r for r in con.execute("SELECT * FROM questions WHERE id IN (%s)" % marks, new_ids).fetchall()}
+        out_items = [q_row_out(rows[i]) for i in new_ids if i in rows]
+    return jsonify({"added": added, "skipped": skipped, "errors": errors, "items": out_items})
 
 
 # --------------------------------------------------------------------------- teacher: students
@@ -571,7 +608,10 @@ def teacher_import():
 @teacher_required
 def teacher_students():
     con = db()
-    rows = con.execute("SELECT id, name, created_at FROM students ORDER BY lower(name)").fetchall()
+    ensure_student_auth(con)
+    rows = con.execute(
+        "SELECT s.id, s.name, s.created_at, CASE WHEN a.student_id IS NULL THEN 0 ELSE 1 END AS has_password "
+        "FROM students s LEFT JOIN student_auth a ON a.student_id = s.id ORDER BY lower(s.name)").fetchall()
     total_hw = con.execute("SELECT COUNT(*) FROM homeworks").fetchone()[0]
     stats = {}
     for c in con.execute("SELECT student_name, status, score, completed_at FROM completions").fetchall():
@@ -593,6 +633,7 @@ def teacher_students():
         st = stats.get(r["name"], {"done": 0, "seen": 0, "pending": total_hw, "scores": [], "last_done": None})
         scores = st["scores"]
         out.append({"id": r["id"], "name": r["name"], "created_at": r["created_at"],
+                    "has_password": bool(r["has_password"]),
                     "homeworks_total": total_hw, "done": st["done"], "seen": st["seen"], "pending": st["pending"],
                     "avg_score": round(sum(scores) / len(scores), 1) if scores else None,
                     "last_done": st["last_done"]})
@@ -828,7 +869,8 @@ def authenticated_student(con):
         "JOIN student_auth a ON a.student_id=s.id WHERE s.id=?",
         (student_id,)).fetchone()
     if not student or student["auth_version"] != session.get("auth_version"):
-        session.clear()
+        session.pop("student_id", None)
+        session.pop("auth_version", None)
         return None, err("Student account no longer exists", 401)
     return student, None
 
@@ -847,7 +889,8 @@ def student_login():
                        (student["id"],)).fetchone() if student else None
     if not auth or not check_password_hash(auth["password_hash"], password):
         return err("Student name or password is incorrect", 401)
-    session.clear()
+    session.pop("student_id", None)
+    session.pop("auth_version", None)
     session["student_id"] = student["id"]
     session["auth_version"] = auth["auth_version"]
     return jsonify({"student": {"name": student["name"]}})
@@ -855,7 +898,8 @@ def student_login():
 
 @app.post("/api/student/logout")
 def student_logout():
-    session.clear()
+    session.pop("student_id", None)
+    session.pop("auth_version", None)
     return jsonify({"ok": True})
 
 

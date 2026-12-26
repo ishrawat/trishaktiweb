@@ -19,9 +19,29 @@
       </div>
     </div>
     <div class="grow"></div>
-    <span id="teacher-chip" class="chip info">Teacher</span>
-    <a class="btn small ghost" id="open-student-link" href="{{ base }}/student" target="_blank" rel="noopener">Student view</a>
+    <span id="teacher-chip" class="chip info hidden">Teacher</span>
+    <a class="btn small ghost hidden" id="open-student-link" href="{{ base }}/student" target="_blank" rel="noopener">Student view</a>
+    <button class="btn small ghost hidden" id="teacher-logout" type="button">Log out</button>
   </header>
+
+  <!-- login -->
+  <section id="login-view" class="wrap hidden">
+    <div class="card login-box stack">
+      <div class="login-brand">
+        <div class="brand-badge" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20"/><path d="M8 5l4-3 4 3"/><path d="M5 8c0 5 3 8 7 8s7-3 7-8"/><path d="M5 8H3"/><path d="M19 8h2"/></svg>
+        </div>
+        <div><strong>Trishakti Defence Academy, Bhim</strong><span>Teacher Panel Login</span></div>
+      </div>
+      <form id="login-form" class="stack">
+        <div class="field"><label for="login-pass">Teacher passcode</label>
+          <input id="login-pass" type="password" autocomplete="current-password" placeholder="Enter teacher passcode" required>
+        </div>
+        <div id="login-err" class="small" style="color:var(--bad)"></div>
+        <button class="btn primary block" type="submit">Open teacher panel</button>
+      </form>
+    </div>
+  </section>
 
   <!-- app -->
   <section id="app-view" class="wrap hidden">
@@ -111,6 +131,15 @@
           </select>
         </div>
       </div>
+      <div id="bank-pickbar" class="card hidden" style="padding:10px 12px">
+        <div class="row between" style="gap:8px">
+          <span id="bank-pickinfo" class="small"></span>
+          <div class="row" style="gap:6px">
+            <button id="bank-add-builder" class="btn primary small" type="button">Add selected to homework</button>
+            <button id="bank-clear-pick" class="btn small" type="button">Clear selection</button>
+          </div>
+        </div>
+      </div>
       <div id="bank-list" class="stack"></div>
       <div id="bank-pager" class="pager hidden">
         <button id="bank-prev" class="btn small" type="button">&larr; Prev</button>
@@ -168,6 +197,38 @@
               <label class="check small" style="margin-left:4px"><input id="hp-unused" type="checkbox" checked> Skip questions already given</label>
             </div>
             <div id="hp-info" class="muted small"></div>
+            <details id="hb-upload-box" class="card" style="padding:12px;box-shadow:none">
+              <summary style="cursor:pointer;font-weight:700;font-size:14px">Upload my own questions</summary>
+              <div class="stack" style="margin-top:10px">
+                <div class="filters">
+                  <div class="field"><label for="hu-subject">Subject</label><select id="hu-subject"></select></div>
+                  <div class="field"><label for="hu-topic">Topic</label><select id="hu-topic"></select></div>
+                  <div class="field"><label for="hu-micro">Micro-topic</label><select id="hu-micro"></select></div>
+                  <div class="field"><label for="hu-difficulty">Difficulty</label>
+                    <select id="hu-difficulty">
+                      <option value="normal">Normal</option>
+                      <option value="medium">Medium</option>
+                      <option value="tough">Tough</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="field"><label for="hu-format">Format</label>
+                  <select id="hu-format">
+                    <option value="lines">Simple lines: question | A | B | C | D | answer | explanation</option>
+                    <option value="json">JSON</option>
+                    <option value="csv">CSV</option>
+                  </select>
+                </div>
+                <div class="field"><label for="hu-data">Questions</label>
+                  <textarea id="hu-data" rows="5" spellcheck="false" placeholder="What is the capital of India? | Delhi | Mumbai | Kolkata | Chennai | A | New Delhi is the capital of India."></textarea>
+                </div>
+                <div class="row" style="gap:6px">
+                  <button id="hu-add-all" class="btn primary small" type="button">Upload &amp; add all</button>
+                  <button id="hu-add-random" class="btn small" type="button">Upload &amp; add random</button>
+                </div>
+                <div id="hu-result" class="small muted"></div>
+              </div>
+            </details>
             <button id="hb-publish" class="btn primary block" type="button">Publish homework</button>
           </div>
           <div class="stack">

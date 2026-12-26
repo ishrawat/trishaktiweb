@@ -207,6 +207,92 @@
     renderSelected();
   }
 
+  function addQuestionsToBuilder(items) {
+    var added = 0;
+    (items || []).forEach(function (q) {
+      if (!q || builder.selected[q.id]) { return; }
+      builder.selected[q.id] = q;
+      builder.order.push(q.id);
+      added += 1;
+    });
+    if (added) { renderSelected(); }
+    return added;
+  }
+
+  function shuffle(list) {
+    var a = list.slice();
+    for (var i = a.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+    return a;
+  }
+
+  function setupBuilderUpload() {
+    function fillUploadMicros() {
+      T.fillMicroSelect($('hu-micro'), $('hu-subject').value, $('hu-topic').value);
+      if (!$('hu-micro').value && $('hu-micro').options.length > 1) {
+        $('hu-micro').value = $('hu-micro').options[1].value;
+      }
+    }
+    function fillUploadTopics() {
+      T.fillTopicSelect($('hu-topic'), $('hu-subject').value);
+      if (!$('hu-topic').value && $('hu-topic').options.length > 1) {
+        $('hu-topic').value = $('hu-topic').options[1].value;
+      }
+      fillUploadMicros();
+    }
+    T.fillSubjectSelect($('hu-subject'), false);
+    if (!$('hu-subject').value && $('hu-subject').options.length > 1) {
+      $('hu-subject').value = $('hu-subject').options[1].value;
+    }
+    fillUploadTopics();
+    $('hu-subject').addEventListener('change', fillUploadTopics);
+    $('hu-topic').addEventListener('change', fillUploadMicros);
+    $('hu-add-all').addEventListener('click', function () { uploadBuilderQuestions('all'); });
+    $('hu-add-random').addEventListener('click', function () { uploadBuilderQuestions('random'); });
+  }
+
+  function uploadBuilderQuestions(mode) {
+    var data = $('hu-data').value;
+    if (!data.trim()) { T.toast('Paste your questions first', 'bad'); return; }
+    var defaults = {
+      subject: $('hu-subject').value,
+      topic: $('hu-topic').value,
+      micro_topic: $('hu-micro').value,
+      difficulty: $('hu-difficulty').value
+    };
+    var body = { format: $('hu-format').value, data: data, defaults: defaults };
+    $('hu-result').textContent = 'Uploading...';
+    T.api('/api/teacher/questions/import', { method: 'POST', body: JSON.stringify(body) }).then(function (res) {
+      var items = res.items || [];
+      var msg = 'Added ' + res.added + ' question(s) to the bank.';
+      if (res.skipped) { msg += ' Skipped ' + res.skipped + ' row(s).'; }
+      var added = 0;
+      if (items.length) {
+        var chosen = items;
+        if (mode === 'random') {
+          var n = Math.max(1, parseInt($('hp-count').value, 10) || 10);
+          chosen = shuffle(items).slice(0, n);
+        }
+        added = addQuestionsToBuilder(chosen);
+      }
+      msg += ' Added ' + added + ' to this homework.';
+      if (res.errors && res.errors.length) {
+        msg += ' Errors: ' + res.errors.map(function (er) { return 'row ' + er.row + ': ' + er.error; }).join('; ');
+      }
+      $('hu-result').textContent = msg;
+      if (res.added) {
+        $('hu-data').value = '';
+        if (T.reloadBank) { T.reloadBank(); }
+      }
+      T.toast('Uploaded ' + res.added + ' question(s)', 'ok');
+    }).catch(function (e) {
+      $('hu-result').textContent = e.message;
+      T.toast(e.message, 'bad');
+    });
+  }
+
   function addPicked(items, n, note) {
     var added = 0;
     items.forEach(function (q) {
@@ -331,7 +417,8 @@
             ((s.pending || 0) ? ' <span class="chip">Pending ' + s.pending + '</span>' : '') + '</td>' +
           '<td class="nowrap">' + (s.avg_score != null ? esc(s.avg_score) : '-') + '</td>' +
           '<td class="nowrap">' + esc(s.last_done ? T.fmtDate(s.last_done) : '-') + '</td>' +
-          '<td><button class="btn small" type="button" data-st-password="' + s.id + '" data-name="' + esc(s.name) + '">Reset password</button></td>' +
+          '<td class="nowrap">' + (s.has_password ? '<span class="chip ok">Set</span> ' : '<span class="chip warn">Not set</span> ') +
+            '<button class="btn small" type="button" data-st-password="' + s.id + '" data-name="' + esc(s.name) + '">' + (s.has_password ? 'Reset password' : 'Set password') + '</button></td>' +
           '<td style="text-align:right"><button class="btn small danger" type="button" data-sid="' + s.id + '" data-name="' + esc(s.name) + '">Remove</button></td>';
         tbody.appendChild(tr);
       });
@@ -439,8 +526,10 @@
     });
     $('st-form').addEventListener('submit', addStudent);
     $('st-list').addEventListener('click', studentClick);
+    setupBuilderUpload();
   }
 
+  T.addQuestionsToBuilder = addQuestionsToBuilder;
   T.setup = setup;
   T.loadHomeworks = loadHomeworks;
   T.loadStudents = loadStudents;
