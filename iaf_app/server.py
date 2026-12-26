@@ -165,6 +165,10 @@ def valid_student_password(password):
 
 
 def ensure_student_auth(con):
+    if PG:
+        # On Supabase the table is created once from build/supabase_schema.sql;
+        # the app role has no CREATE privilege on the public schema.
+        return
     con.execute("CREATE TABLE IF NOT EXISTS student_auth ("
                 "student_id BIGINT PRIMARY KEY, password_hash TEXT NOT NULL, "
                 "auth_version INTEGER NOT NULL DEFAULT 1)")
