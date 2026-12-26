@@ -260,10 +260,27 @@ def topic_micros(tax, subject, topic):
     return tax.get(subject, {}).get(topic, [])
 
 
+def _question_usage(con):
+    """Map question id -> list of homeworks it was already given in."""
+    usage = {}
+    for hw in con.execute("SELECT id, title, question_ids, created_at FROM homeworks ORDER BY created_at DESC, id DESC").fetchall():
+        try:
+            qids = json.loads(hw["question_ids"] or "[]")
+        except ValueError:
+            qids = []
+        for qid in qids:
+            usage.setdefault(int(qid), []).append(
+                {"id": hw["id"], "title": hw["title"], "date": hw["created_at"]})
+    return usage
+
+
 @app.get("/api/teacher/questions")
 @teacher_required
 def teacher_questions():
     args = request.args
+    con = db()
+    usage = _question_usage(con)
+    used_ids = sorted(usage.keys())
     where, params = [], []
     for field in ("subject", "topic", "micro_topic", "difficulty", "source"):
         v = (args.get(field) or "").strip()
@@ -273,6 +290,17 @@ def teacher_questions():
     if args.get("flagged") in ("1", "0"):
         where.append("flagged = ?")
         params.append(int(args["flagged"]))
+    used_filter = (args.get("used") or "").strip()
+    if used_filter == "0":
+        if used_ids:
+            where.append("id NOT IN (%s)" % ",".join("?" * len(used_ids)))
+            params += used_ids
+    elif used_filter == "1":
+        if used_ids:
+            where.append("id IN (%s)" % ",".join("?" * len(used_ids)))
+            params += used_ids
+        else:
+            where.append("1 = 0")
     qtext = (args.get("q") or "").strip()
     if qtext:
         where.append("(text LIKE ? OR options LIKE ? OR explanation LIKE ?)")
@@ -283,15 +311,21 @@ def teacher_questions():
         per_page = min(100, max(1, int(args.get("per_page", 20))))
     except ValueError:
         return err("Bad page parameters")
-    con = db()
     total = con.execute("SELECT COUNT(*) FROM questions" + where_sql, params).fetchone()[0]
     order_sql = " ORDER BY RANDOM()" if args.get("order") == "random" else " ORDER BY id"
     rows = con.execute(
         "SELECT * FROM questions" + where_sql + order_sql + " LIMIT ? OFFSET ?",
         params + [per_page, (page - 1) * per_page]).fetchall()
     pages = max(1, (total + per_page - 1) // per_page)
+    items = []
+    for r in rows:
+        item = q_row_out(r)
+        item["used_in"] = usage.get(int(r["id"]), [])
+        items.append(item)
+    bank_total = con.execute("SELECT COUNT(*) FROM questions").fetchone()[0]
     return jsonify({"total": total, "page": page, "pages": pages, "per_page": per_page,
-                    "items": [q_row_out(r) for r in rows]})
+                    "bank_total": bank_total, "unused_total": max(0, bank_total - len(used_ids)),
+                    "items": items})
 
 
 def _clean_question_fields(body, partial=False):
@@ -516,8 +550,33 @@ def teacher_import():
 @app.get("/api/teacher/students")
 @teacher_required
 def teacher_students():
-    rows = db().execute("SELECT id, name, created_at FROM students ORDER BY lower(name)").fetchall()
-    return jsonify({"students": [dict(r) for r in rows]})
+    con = db()
+    rows = con.execute("SELECT id, name, created_at FROM students ORDER BY lower(name)").fetchall()
+    total_hw = con.execute("SELECT COUNT(*) FROM homeworks").fetchone()[0]
+    stats = {}
+    for c in con.execute("SELECT student_name, status, score, completed_at FROM completions").fetchall():
+        st = stats.setdefault(c["student_name"],
+                              {"done": 0, "seen": 0, "pending": 0, "scores": [], "last_done": None})
+        status = c["status"] or "pending"
+        if status == "done":
+            st["done"] += 1
+            if c["score"] is not None:
+                st["scores"].append(c["score"])
+            if c["completed_at"] and (st["last_done"] is None or c["completed_at"] > st["last_done"]):
+                st["last_done"] = c["completed_at"]
+        elif status == "seen":
+            st["seen"] += 1
+        else:
+            st["pending"] += 1
+    out = []
+    for r in rows:
+        st = stats.get(r["name"], {"done": 0, "seen": 0, "pending": total_hw, "scores": [], "last_done": None})
+        scores = st["scores"]
+        out.append({"id": r["id"], "name": r["name"], "created_at": r["created_at"],
+                    "homeworks_total": total_hw, "done": st["done"], "seen": st["seen"], "pending": st["pending"],
+                    "avg_score": round(sum(scores) / len(scores), 1) if scores else None,
+                    "last_done": st["last_done"]})
+    return jsonify({"students": out, "homeworks_total": total_hw})
 
 
 @app.post("/api/teacher/students")

@@ -193,8 +193,9 @@
       var q = builder.selected[id];
       var line = document.createElement('div');
       line.className = 'pick-line';
+      var given = (q.used_in && q.used_in.length) ? ' <span class="chip warn">Given before</span>' : '';
       line.innerHTML = '<span class="q-num" style="width:22px;height:22px;flex:0 0 22px;font-size:11px">' + (i + 1) + '</span>' +
-        '<span class="ptxt" title="' + esc(q.text) + '">' + esc(q.subject) + ' &middot; ' + esc(q.topic) + ' &mdash; ' + esc(q.text) + '</span>' +
+        '<span class="ptxt" title="' + esc(q.text) + '">' + esc(q.subject) + ' &middot; ' + esc(q.topic) + ' &mdash; ' + esc(q.text) + given + '</span>' +
         '<button class="btn small" type="button" data-rm="' + q.id + '">&times;</button>';
       box.appendChild(line);
     });
@@ -232,13 +233,19 @@
     var have = Object.keys(builder.selected).length;
     p.set('per_page', String(Math.min(100, n + have + 10)));
     if (order === 'random') { p.set('order', 'random'); }
+    var skipGiven = $('hp-unused').checked;
+    if (skipGiven) { p.set('used', '0'); }
     $('hp-info').textContent = 'Picking questions...';
     T.api('/api/teacher/questions?' + p.toString()).then(function (data) {
       if (!data.items || !data.items.length) {
-        $('hp-info').textContent = 'No questions match these filters.';
+        $('hp-info').textContent = skipGiven
+          ? 'No questions left that were not given before. Untick "Skip questions already given" to pick from all questions.'
+          : 'No questions match these filters.';
         return;
       }
-      addPicked(data.items, n);
+      addPicked(data.items, n, skipGiven
+        ? 'Only ' + data.items.length + ' question(s) not given before match these filters. Untick "Skip questions already given" to see all.'
+        : '');
     }).catch(function (e) {
       $('hp-info').textContent = e.message;
     });
@@ -254,6 +261,7 @@
     $('hb-note').value = '';
     $('hb-mode').value = 'sheet';
     $('hb-show').checked = false;
+    $('hp-unused').checked = true;
     $('hb-publish').textContent = 'Publish homework';
     $('hp-info').textContent = '';
     renderSelected();
@@ -318,6 +326,11 @@
         var tr = document.createElement('tr');
         tr.innerHTML = '<td><b>' + esc(s.name) + '</b></td>' +
           '<td class="nowrap">' + esc(T.fmtDate(s.created_at)) + '</td>' +
+          '<td class="nowrap"><span class="chip ok">' + (s.done || 0) + '</span> / ' + (s.homeworks_total != null ? s.homeworks_total : '?') +
+            ((s.seen || 0) ? ' <span class="chip warn">Seen ' + s.seen + '</span>' : '') +
+            ((s.pending || 0) ? ' <span class="chip">Pending ' + s.pending + '</span>' : '') + '</td>' +
+          '<td class="nowrap">' + (s.avg_score != null ? esc(s.avg_score) : '-') + '</td>' +
+          '<td class="nowrap">' + esc(s.last_done ? T.fmtDate(s.last_done) : '-') + '</td>' +
           '<td style="text-align:right"><button class="btn small danger" type="button" data-sid="' + s.id + '" data-name="' + esc(s.name) + '">Remove</button></td>';
         tbody.appendChild(tr);
       });

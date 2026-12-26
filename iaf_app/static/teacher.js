@@ -10,6 +10,7 @@
     pages: 1,
     perPage: 20,
     total: 0,
+    unusedTotal: null,
     items: []
   };
 
@@ -153,7 +154,7 @@
       fillMicroSelect($('f-micro'), $('f-subject').value, $('f-topic').value);
       state.page = 1; loadBank();
     });
-    ['f-micro', 'f-difficulty', 'f-source', 'f-flagged'].forEach(function (id) {
+    ['f-micro', 'f-difficulty', 'f-source', 'f-flagged', 'f-used'].forEach(function (id) {
       $(id).addEventListener('change', function () { state.page = 1; loadBank(); });
     });
     var searchTimer = null;
@@ -163,7 +164,7 @@
     });
     $('f-apply').addEventListener('click', function () { state.page = 1; loadBank(); });
     $('f-reset').addEventListener('click', function () {
-      ['f-subject', 'f-topic', 'f-micro', 'f-difficulty', 'f-source', 'f-flagged', 'f-q'].forEach(function (id) { $(id).value = ''; });
+      ['f-subject', 'f-topic', 'f-micro', 'f-difficulty', 'f-source', 'f-flagged', 'f-used', 'f-q'].forEach(function (id) { $(id).value = ''; });
       fillTopicSelect($('f-topic'), '');
       fillMicroSelect($('f-micro'), '', '');
       state.page = 1;
@@ -188,7 +189,7 @@
     var p = new URLSearchParams();
     p.set('page', String(state.page));
     p.set('per_page', String(state.perPage));
-    var map = { subject: 'f-subject', topic: 'f-topic', micro_topic: 'f-micro', difficulty: 'f-difficulty', source: 'f-source', flagged: 'f-flagged', q: 'f-q' };
+    var map = { subject: 'f-subject', topic: 'f-topic', micro_topic: 'f-micro', difficulty: 'f-difficulty', source: 'f-source', flagged: 'f-flagged', used: 'f-used', q: 'f-q' };
     Object.keys(map).forEach(function (k) {
       var v = $(map[k]).value.trim();
       if (v) { p.set(k, v); }
@@ -203,6 +204,7 @@
       state.page = data.page;
       state.pages = data.pages;
       state.total = data.total;
+      state.unusedTotal = data.unused_total != null ? data.unused_total : null;
       renderBank();
     }).catch(function (e) {
       $('bank-summary').textContent = '';
@@ -211,7 +213,8 @@
   }
 
   function renderBank() {
-    $('bank-summary').textContent = state.total + ' question' + (state.total === 1 ? '' : 's') + ' match. Showing page ' + state.page + ' of ' + state.pages + '.';
+    $('bank-summary').textContent = state.total + ' question' + (state.total === 1 ? '' : 's') + ' match. Showing page ' + state.page + ' of ' + state.pages + '.' +
+      (state.unusedTotal != null ? ' (' + state.unusedTotal + ' not given yet)' : '');
     var box = $('bank-list');
     box.innerHTML = '';
     if (!state.items.length) {
@@ -238,6 +241,9 @@
             '<span class="chip info">' + esc(q.subject) + ' &middot; ' + esc(q.topic) + '</span>' +
             '<span class="chip ' + (q.difficulty === 'tough' ? 'bad' : (q.difficulty === 'medium' ? 'warn' : 'ok')) + '">' + esc(q.difficulty) + '</span>' +
             '<span class="chip ' + (q.source === 'pyq' ? 'info' : '') + '">' + esc(q.source.toUpperCase()) + '</span>' +
+            (q.used_in && q.used_in.length
+              ? '<span class="chip warn" title="' + esc(q.used_in.map(function (u) { return u.title + ' (' + fmtDate(u.date) + ')'; }).join('; ')) + '">Given: ' + esc(q.used_in[0].title) + (q.used_in.length > 1 ? ' +' + (q.used_in.length - 1) : '') + '</span>'
+              : '<span class="chip ok">Not given yet</span>') +
             (q.flagged ? '<span class="chip bad">Flagged</span>' : '') +
           '</div>' +
           '<div class="row nowrap" style="gap:6px">' +

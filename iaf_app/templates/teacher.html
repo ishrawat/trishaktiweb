@@ -60,6 +60,13 @@
               <option value="0">Not flagged</option>
             </select>
           </div>
+          <div class="field"><label for="f-used">Given in homework</label>
+            <select id="f-used">
+              <option value="">Any</option>
+              <option value="0">Not given yet</option>
+              <option value="1">Already given</option>
+            </select>
+          </div>
           <div class="field wide"><label for="f-q">Search text</label>
             <input id="f-q" type="text" placeholder="Search question, option or explanation...">
           </div>
@@ -155,9 +162,10 @@
                 <input id="hp-count" type="number" min="1" max="50" value="10">
               </div>
             </div>
-            <div class="row">
+            <div class="row" style="gap:6px">
               <button id="hp-pick-random" class="btn primary small" type="button">Pick random</button>
               <button id="hp-pick-first" class="btn small" type="button">Pick in order</button>
+              <label class="check small" style="margin-left:4px"><input id="hp-unused" type="checkbox" checked> Skip questions already given</label>
             </div>
             <div id="hp-info" class="muted small"></div>
             <button id="hb-publish" class="btn primary block" type="button">Publish homework</button>
@@ -190,7 +198,7 @@
       </div>
       <div class="card">
         <div class="tbl-wrap"><table class="tbl">
-          <thead><tr><th>Name</th><th>Added</th><th></th></tr></thead>
+          <thead><tr><th>Name</th><th>Added</th><th>Homework done</th><th>Avg score</th><th>Last completed</th><th></th></tr></thead>
           <tbody id="st-list"></tbody>
         </table></div>
         <div id="st-empty" class="empty hidden">No students yet.</div>
