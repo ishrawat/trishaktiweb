@@ -163,6 +163,7 @@ def teacher_required(fn):
 
 
 def q_row_out(row, with_key=True):
+    meta = json.loads(row["meta"] or "{}")
     out = {
         "id": row["id"],
         "source": row["source"],
@@ -175,7 +176,10 @@ def q_row_out(row, with_key=True):
         "image_url": row["image_url"],
         "options": json.loads(row["options"]),
         "flagged": row["flagged"],
-        "meta": json.loads(row["meta"] or "{}"),
+        "meta": meta,
+        "text_hi": meta.get("text_hi") or "",
+        "options_hi": meta.get("options_hi") or [],
+        "explanation_hi": meta.get("explanation_hi") or "",
     }
     if with_key:
         out["correct_answer"] = row["correct_answer"]
@@ -768,11 +772,14 @@ def student_homework(hid):
         r = rows.get(qid)
         if not r:
             continue
+        qm = json.loads(r["meta"] or "{}")
         item = {"id": r["id"], "text": r["text"], "image_url": r["image_url"],
-                "options": json.loads(r["options"]), "difficulty": r["difficulty"]}
+                "options": json.loads(r["options"]), "difficulty": r["difficulty"],
+                "text_hi": qm.get("text_hi") or "", "options_hi": qm.get("options_hi") or []}
         if reveal:
             item["correct_answer"] = r["correct_answer"]
             item["explanation"] = r["explanation"]
+            item["explanation_hi"] = qm.get("explanation_hi") or ""
         questions.append(item)
     return jsonify({
         "homework": {"id": hw["id"], "title": hw["title"], "note": hw["note"], "mode": hw["mode"],

@@ -308,7 +308,13 @@
       head += '<span class="result-mark ' + (res.is_correct ? 'ok' : 'bad') + '">' + (res.is_correct ? 'Correct' : 'Wrong') + '</span>';
     }
     head += '</div>';
+    var hiText = q.text_hi || '';
+    var hiOpts = Array.isArray(q.options_hi) ? q.options_hi : [];
+    var explHi = q.explanation_hi || '';
     var html = head + '<p class="q-text">' + nl2br(q.text) + '</p>';
+    if (hiText) {
+      html += '<p class="q-text q-hi" lang="hi">' + nl2br(hiText) + '</p>';
+    }
     if (q.image_url) {
       html += '<img class="q-fig" src="' + esc(BASE + q.image_url) + '" alt="Question figure" loading="lazy">';
     }
@@ -335,7 +341,9 @@
         cls = ' correct';
       }
       b.className += cls;
-      b.innerHTML = '<span class="letter">' + letter + '</span><span>' + nl2br(text) + '</span>';
+      var optHi = hiOpts[i] || '';
+      var optInner = nl2br(text) + (optHi && optHi !== text ? '<span class="opt-hi" lang="hi">' + nl2br(optHi) + '</span>' : '');
+      b.innerHTML = '<span class="letter">' + letter + '</span><span>' + optInner + '</span>';
       if (locked) {
         b.disabled = true;
       } else if (isTap) {
@@ -367,7 +375,8 @@
       if (ci >= 0 && q.options && q.options[ci] != null) { ansText = ' ' + esc(q.options[ci]); }
       expl.innerHTML = '<b>Answer: ' + esc(correct) + ansText + '</b>' +
         (res ? '<br>You chose: ' + (res.given ? esc(res.given) : '<i>not answered</i>') : '') +
-        (q.explanation ? '<br>' + nl2br(q.explanation) : '');
+        (q.explanation ? '<br>' + nl2br(q.explanation) : '') +
+        (explHi ? '<br><span class="expl-hi" lang="hi">' + nl2br(explHi) + '</span>' : '');
     }
     return card;
   }

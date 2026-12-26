@@ -210,6 +210,9 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--b
   display: grid; place-items: center; font-weight: 800; font-size: 13px;
 }
 .q-text { font-size: 16px; margin: 0 0 10px; overflow-wrap: anywhere; }
+.q-text.q-hi, .q-item .q-text.q-hi { font-size: 15px; color: #2f3f5c; margin-top: -4px; padding-left: 10px; border-left: 3px solid #f2c14e; }
+.opt-hi { display: block; color: #4a5872; font-size: 14px; margin-top: 2px; }
+.expl-hi { display: inline-block; color: #2f3f5c; }
 .q-fig { display: block; margin: 0 0 10px; border: 1px solid var(--line); border-radius: 12px; background: #fff; max-height: 320px; width: auto; }
 .opts { display: grid; gap: 8px; }
 .opt {

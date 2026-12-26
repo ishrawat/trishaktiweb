@@ -220,10 +220,16 @@
     state.items.forEach(function (q) {
       var card = document.createElement('div');
       card.className = 'card q-item';
+      var hiText = q.text_hi || '';
+      var hiOpts = Array.isArray(q.options_hi) ? q.options_hi : [];
+      var hiExpl = q.explanation_hi || '';
       var opts = (q.options || []).map(function (o, i) {
         var L = LETTERS[i] || String(i + 1);
         var isKey = L === q.correct_answer;
-        return '<div style="padding:1px 0' + (isKey ? ';color:var(--ok);font-weight:700' : '') + '">' + L + '. ' + esc(o) + (isKey ? '  &#10003;' : '') + '</div>';
+        var oHi = hiOpts[i] || '';
+        return '<div style="padding:1px 0' + (isKey ? ';color:var(--ok);font-weight:700' : '') + '">' + L + '. ' + esc(o) +
+          (oHi && oHi !== o ? ' <span class="opt-hi" lang="hi">' + esc(oHi) + '</span>' : '') +
+          (isKey ? '  &#10003;' : '') + '</div>';
       }).join('');
       card.innerHTML =
         '<div class="row between" style="gap:8px;align-items:flex-start">' +
@@ -241,10 +247,12 @@
           '</div>' +
         '</div>' +
         '<p class="q-text" style="margin-top:8px">' + nl2br(q.text) + '</p>' +
+        (hiText ? '<p class="q-text q-hi" lang="hi" style="margin-top:-4px">' + nl2br(hiText) + '</p>' : '') +
         (q.image_url ? '<img class="q-fig" src="' + esc(BASE + q.image_url) + '" alt="figure" loading="lazy" style="max-height:220px">' : '') +
         '<div class="small" style="margin-bottom:6px">' + opts + '</div>' +
         '<div class="small muted">Micro-topic: ' + esc(q.micro_topic) + '</div>' +
-        (q.explanation ? '<div class="small muted" style="margin-top:4px"><b>Explanation:</b> ' + nl2br(q.explanation) + '</div>' : '');
+        (q.explanation ? '<div class="small muted" style="margin-top:4px"><b>Explanation:</b> ' + nl2br(q.explanation) +
+          (hiExpl ? '<br><span class="expl-hi" lang="hi">' + nl2br(hiExpl) + '</span>' : '') + '</div>' : '');
       box.appendChild(card);
     });
 
