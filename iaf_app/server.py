@@ -951,7 +951,7 @@ def student_login():
     ensure_student_auth(con)
     student = con.execute("SELECT id, name FROM students WHERE lower(name)=lower(?)", (name,)).fetchone()
     if not student:
-        row = con.execute("SELECT key FROM meta WHERE lower(value)=lower(?) AND key LIKE 'student_username:%'",
+        row = con.execute("SELECT key FROM meta WHERE lower(value)=lower(?) AND substr(key, 1, 17)='student_username:'",
                           (name,)).fetchone()
         if row:
             try:
