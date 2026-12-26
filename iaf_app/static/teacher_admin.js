@@ -332,7 +332,10 @@
       $('st-name').value = '';
       T.toast('Student added: ' + name, 'ok');
       loadStudents();
-    }).catch(function (e) { T.toast(e.message, 'bad'); });
+    }).catch(function (e) {
+      if (e.status === 409) { loadStudents(); }
+      T.toast(e.message, 'bad');
+    });
   }
 
   function studentClick(ev) {
@@ -344,7 +347,14 @@
     T.api('/api/teacher/students/' + sid, { method: 'DELETE' }).then(function () {
       T.toast('Student removed', 'ok');
       loadStudents();
-    }).catch(function (e) { T.toast(e.message, 'bad'); });
+    }).catch(function (e) {
+      if (e.status === 404) {
+        loadStudents();
+        T.toast('Student list was out of date and has been refreshed', 'bad');
+        return;
+      }
+      T.toast(e.message, 'bad');
+    });
   }
 
   /* ------------------------------------------------------------ wiring */

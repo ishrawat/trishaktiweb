@@ -29,7 +29,11 @@
     opts.credentials = 'same-origin';
     return fetch(BASE + path, opts).then(function (res) {
       return res.json().catch(function () { return {}; }).then(function (data) {
-        if (!res.ok) { throw new Error(data.error || ('Request failed (' + res.status + ')')); }
+        if (!res.ok) {
+          var error = new Error(data.error || ('Request failed (' + res.status + ')'));
+          error.status = res.status;
+          throw error;
+        }
         return data;
       });
     });
