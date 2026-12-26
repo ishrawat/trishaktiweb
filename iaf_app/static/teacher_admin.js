@@ -411,6 +411,9 @@
       list.forEach(function (s) {
         var tr = document.createElement('tr');
         tr.innerHTML = '<td><b>' + esc(s.name) + '</b></td>' +
+          '<td class="nowrap">' + (s.username ? '<code>' + esc(s.username) + '</code>' : '<span class="muted">none</span> ') +
+            (s.username ? '' : '') +
+            '<button class="btn small" type="button" data-st-username="' + s.id + '" data-name="' + esc(s.name) + '" data-username="' + esc(s.username || '') + '">' + (s.username ? 'Change' : 'Set') + '</button></td>' +
           '<td class="nowrap">' + esc(T.fmtDate(s.created_at)) + '</td>' +
           '<td class="nowrap"><span class="chip ok">' + (s.done || 0) + '</span> / ' + (s.homeworks_total != null ? s.homeworks_total : '?') +
             ((s.seen || 0) ? ' <span class="chip warn">Seen ' + s.seen + '</span>' : '') +
@@ -428,15 +431,22 @@
   function addStudent(ev) {
     ev.preventDefault();
     var name = $('st-name').value.trim();
+    var username = $('st-username').value.trim();
     if (name.length < 2) { T.toast('Name must be at least 2 characters', 'bad'); return; }
+    if (username && !/^[A-Za-z0-9._-]{3,30}$/.test(username)) {
+      T.toast('Username: 3-30 letters, numbers, dot, dash or underscore (no spaces)', 'bad');
+      $('st-username').focus();
+      return;
+    }
     var password = $('st-password').value;
     if (password.length < 8 || password.length > 128 || !password.trim()) {
       T.toast('Password must be 8-128 characters', 'bad');
       $('st-password').focus();
       return;
     }
-    T.api('/api/teacher/students', { method: 'POST', body: JSON.stringify({ name: name, password: password }) }).then(function () {
+    T.api('/api/teacher/students', { method: 'POST', body: JSON.stringify({ name: name, username: username, password: password }) }).then(function () {
       $('st-name').value = '';
+      $('st-username').value = '';
       $('st-password').value = '';
       T.toast('Student added: ' + name, 'ok');
       loadStudents();
@@ -481,7 +491,50 @@
     });
   }
 
+  function setStudentUsername(sid, name, cur) {
+    var modal = T.openModal(
+      '<div class="modal-head"><h3>Username for ' + esc(name) + '</h3>' +
+      '<button class="btn small" type="button" data-close>&times;</button></div>' +
+      '<div class="stack">' +
+        '<p class="muted small" style="margin:0">The student can log in with this username or with their full name. Use 3-30 letters, numbers, dot, dash or underscore (no spaces). Leave empty to remove the username.</p>' +
+        '<div class="field"><label for="st-new-username">Username</label>' +
+        '<input id="st-new-username" type="text" maxlength="30" value="' + esc(cur || '') + '" autocomplete="off"></div>' +
+      '</div>' +
+      '<div class="modal-foot">' +
+        '<button class="btn" type="button" data-close>Cancel</button>' +
+        '<button id="st-username-save" class="btn primary" type="button">Save username</button>' +
+      '</div>');
+    var input = modal.querySelector('#st-new-username');
+    input.focus();
+    modal.querySelector('#st-username-save').addEventListener('click', function () {
+      var username = input.value.trim();
+      if (username && !/^[A-Za-z0-9._-]{3,30}$/.test(username)) {
+        T.toast('Username: 3-30 letters, numbers, dot, dash or underscore (no spaces)', 'bad');
+        input.focus();
+        return;
+      }
+      var save = modal.querySelector('#st-username-save');
+      save.disabled = true;
+      T.api('/api/teacher/students/' + sid + '/username', {
+        method: 'PUT', body: JSON.stringify({ username: username })
+      }).then(function () {
+        T.closeModal();
+        T.toast(username ? 'Username set for ' + name + ': ' + username : 'Username removed for ' + name, 'ok');
+        loadStudents();
+      }).catch(function (e) {
+        save.disabled = false;
+        T.toast(e.message, 'bad');
+      });
+    });
+  }
+
   function studentClick(ev) {
+    var usernameBtn = ev.target.closest('button[data-st-username]');
+    if (usernameBtn) {
+      setStudentUsername(usernameBtn.getAttribute('data-st-username'), usernameBtn.getAttribute('data-name'),
+        usernameBtn.getAttribute('data-username') || '');
+      return;
+    }
     var passwordBtn = ev.target.closest('button[data-st-password]');
     if (passwordBtn) {
       resetStudentPassword(passwordBtn.getAttribute('data-st-password'), passwordBtn.getAttribute('data-name'));

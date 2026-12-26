@@ -253,16 +253,19 @@
           <div class="field grow" style="min-width:200px"><label for="st-name">Student name</label>
             <input id="st-name" type="text" maxlength="60" placeholder="e.g. Kabir Singh" required>
           </div>
+          <div class="field" style="min-width:160px"><label for="st-username">Username (optional)</label>
+            <input id="st-username" type="text" maxlength="30" placeholder="e.g. raveena">
+          </div>
           <div class="field grow" style="min-width:180px"><label for="st-password">Initial password</label>
             <input id="st-password" type="password" minlength="8" maxlength="128" autocomplete="new-password" required>
           </div>
           <button class="btn primary" type="submit" style="align-self:flex-end">Add student</button>
         </form>
-        <p class="muted small" style="margin:0">Give each student their password privately. Use Reset password to change it later.</p>
+        <p class="muted small" style="margin:0">Give each student their password privately. A student can log in with their name or with the username you set. Use Set username and Reset password to change them later.</p>
       </div>
       <div class="card">
         <div class="tbl-wrap"><table class="tbl">
-          <thead><tr><th>Name</th><th>Added</th><th>Homework done</th><th>Avg score</th><th>Last completed</th><th>Password</th><th></th></tr></thead>
+          <thead><tr><th>Name</th><th>Username</th><th>Added</th><th>Homework done</th><th>Avg score</th><th>Last completed</th><th>Password</th><th></th></tr></thead>
           <tbody id="st-list"></tbody>
         </table></div>
         <div id="st-empty" class="empty hidden">No students yet.</div>

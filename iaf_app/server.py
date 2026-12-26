@@ -160,8 +160,33 @@ def err(message, status=400):
     return jsonify({"error": message}), status
 
 
+USERNAME_KEY_PREFIX = "student_username:"
+
+
 def valid_student_password(password):
     return isinstance(password, str) and 8 <= len(password) <= 128 and bool(password.strip())
+
+
+def valid_username(username):
+    return bool(re.match(r"^[A-Za-z0-9._-]{3,30}$", username or ""))
+
+
+def _all_usernames(con):
+    """Map student id -> username, stored in the meta table."""
+    out = {}
+    for r in con.execute("SELECT key, value FROM meta WHERE key LIKE 'student_username:%'").fetchall():
+        try:
+            out[int(str(r["key"]).split(":", 1)[1])] = r["value"]
+        except (ValueError, IndexError):
+            pass
+    return out
+
+
+def _save_username(con, sid, username):
+    key = USERNAME_KEY_PREFIX + str(sid)
+    con.execute("DELETE FROM meta WHERE key=?", (key,))
+    if username:
+        con.execute("INSERT INTO meta (key, value) VALUES (?, ?)", (key, username))
 
 
 def ensure_student_auth(con):
@@ -632,11 +657,13 @@ def teacher_students():
             st["seen"] += 1
         else:
             st["pending"] += 1
+    usernames = _all_usernames(con)
     out = []
     for r in rows:
         st = stats.get(r["name"], {"done": 0, "seen": 0, "pending": total_hw, "scores": [], "last_done": None})
         scores = st["scores"]
         out.append({"id": r["id"], "name": r["name"], "created_at": r["created_at"],
+                    "username": usernames.get(r["id"], ""),
                     "has_password": bool(r["has_password"]),
                     "homeworks_total": total_hw, "done": st["done"], "seen": st["seen"], "pending": st["pending"],
                     "avg_score": round(sum(scores) / len(scores), 1) if scores else None,
@@ -654,20 +681,54 @@ def teacher_student_add():
         return err("Name must be 2-60 characters")
     if not valid_student_password(password):
         return err("Password must be 8-128 characters")
+    username = str(body.get("username", "") or "").strip()
+    if username and not valid_username(username):
+        return err("Username must be 3-30 letters, numbers, dot, dash or underscore (no spaces)")
     con = db()
     ensure_student_auth(con)
     exists = con.execute("SELECT 1 FROM students WHERE lower(name) = lower(?)", (name,)).fetchone()
     if exists:
         return err("Student '%s' already exists" % name, 409)
+    if username:
+        low = username.lower()
+        if con.execute("SELECT 1 FROM students WHERE lower(name)=?", (low,)).fetchone():
+            return err("This username is a student name. Pick a different username.", 409)
+        if any(str(u).lower() == low for u in _all_usernames(con).values()):
+            return err("Username is already used by another student", 409)
     cur = con.execute("INSERT INTO students (name, created_at) VALUES (?, ?) RETURNING id", (name, now()))
     new_id = cur.fetchone()[0]
     con.execute("INSERT INTO student_auth (student_id, password_hash) VALUES (?, ?)",
                 (new_id, generate_password_hash(password, method="pbkdf2:sha256:600000")))
+    if username:
+        _save_username(con, new_id, username)
     for hw in con.execute("SELECT id FROM homeworks").fetchall():
         con.execute("INSERT OR IGNORE INTO completions (homework_id, student_name, answers, score, status, completed_at)"
                     " VALUES (?,?,?,?,?,?)", (hw["id"], name, "{}", None, "pending", None))
     con.commit()
-    return jsonify({"student": {"id": new_id, "name": name}}), 201
+    return jsonify({"student": {"id": new_id, "name": name, "username": username}}), 201
+
+
+@app.put("/api/teacher/students/<int:sid>/username")
+@teacher_required
+def teacher_student_username(sid):
+    con = db()
+    student = con.execute("SELECT id FROM students WHERE id=?", (sid,)).fetchone()
+    if not student:
+        return err("Student not found", 404)
+    body = request.get_json(silent=True) or {}
+    username = str(body.get("username", "") or "").strip()
+    if username:
+        if not valid_username(username):
+            return err("Username must be 3-30 letters, numbers, dot, dash or underscore (no spaces)")
+        low = username.lower()
+        if con.execute("SELECT 1 FROM students WHERE lower(name)=?", (low,)).fetchone():
+            return err("This username is a student name. Pick a different username.", 409)
+        for other_id, uname in _all_usernames(con).items():
+            if other_id != sid and str(uname).lower() == low:
+                return err("Username is already used by another student", 409)
+    _save_username(con, sid, username)
+    con.commit()
+    return jsonify({"ok": True, "username": username})
 
 
 @app.delete("/api/teacher/students/<int:sid>")
@@ -698,11 +759,11 @@ def teacher_student_password(sid):
         return err("Student not found", 404)
     ensure_student_auth(con)
     password_hash = generate_password_hash(password, method="pbkdf2:sha256:600000")
-    con.execute(
-        "INSERT INTO student_auth (student_id, password_hash) VALUES (?, ?) "
-        "ON CONFLICT(student_id) DO UPDATE SET password_hash=excluded.password_hash, "
-        "auth_version=auth_version+1",
-        (sid, password_hash))
+    old = con.execute("SELECT auth_version FROM student_auth WHERE student_id=?", (sid,)).fetchone()
+    auth_version = (old["auth_version"] if old else 0) + 1
+    con.execute("DELETE FROM student_auth WHERE student_id=?", (sid,))
+    con.execute("INSERT INTO student_auth (student_id, password_hash, auth_version) VALUES (?, ?, ?)",
+                (sid, password_hash, auth_version))
     con.commit()
     return jsonify({"ok": True})
 
@@ -882,13 +943,23 @@ def authenticated_student(con):
 @app.post("/api/student/login")
 def student_login():
     body = request.get_json(silent=True) or {}
-    name = re.sub(r"\s+", " ", str(body.get("name", ""))).strip()
+    name = re.sub(r"\s+", " ", str(body.get("name", "") or body.get("username", ""))).strip()
     password = body.get("password")
     if not name or not isinstance(password, str):
-        return err("Enter your student name and password", 400)
+        return err("Enter your name or username and password", 400)
     con = db()
     ensure_student_auth(con)
     student = con.execute("SELECT id, name FROM students WHERE lower(name)=lower(?)", (name,)).fetchone()
+    if not student:
+        row = con.execute("SELECT key FROM meta WHERE lower(value)=lower(?) AND key LIKE 'student_username:%'",
+                          (name,)).fetchone()
+        if row:
+            try:
+                sid = int(str(row["key"]).split(":", 1)[1])
+            except (ValueError, IndexError):
+                sid = None
+            if sid is not None:
+                student = con.execute("SELECT id, name FROM students WHERE id=?", (sid,)).fetchone()
     auth = con.execute("SELECT password_hash, auth_version FROM student_auth WHERE student_id=?",
                        (student["id"],)).fetchone() if student else None
     if not auth or not check_password_hash(auth["password_hash"], password):

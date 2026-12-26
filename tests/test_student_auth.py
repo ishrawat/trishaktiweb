@@ -42,6 +42,7 @@ class StudentAuthTests(unittest.TestCase):
                     completed_at TEXT,
                     UNIQUE(homework_id, student_name)
                 );
+                CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT);
                 INSERT INTO homeworks
                     (id, title, note, mode, question_ids, show_answers, created_at)
                     VALUES (1, 'Practice', '', 'sheet', '[]', 0, '2026-01-01T00:00:00Z');
