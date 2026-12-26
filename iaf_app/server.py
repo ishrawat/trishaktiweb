@@ -4,6 +4,7 @@ Run:  python app/server.py        (listens on http://127.0.0.1:5000)
 Env:  TEACHER_PASSCODE (default 'iaf2026'), APP_PORT (default 5000), APP_DB (default data/app.db)
       IAF_DATABASE_URL (Postgres URL, e.g. Supabase pooler) -> use Postgres instead of SQLite
       APP_BASE (optional sub-path prefix, e.g. /iaf when hosted under a sub-path)
+      APP_SECRET_KEY (required on Vercel; use a long, random secret for signed student sessions)
 """
 import csv
 import io
@@ -15,6 +16,7 @@ from datetime import datetime, timezone
 from functools import wraps
 
 from flask import Flask, g, jsonify, render_template, request, send_from_directory, session
+from werkzeug.security import check_password_hash, generate_password_hash
 
 try:  # only needed when DATABASE_URL is set (Supabase deployment)
     import psycopg2
@@ -36,7 +38,13 @@ TEACHER_PASSCODE = os.environ.get("TEACHER_PASSCODE", "iaf2026")
 LETTERS = "ABCD"
 
 app = Flask(__name__, static_folder=os.path.join(HERE, "static"), template_folder=os.path.join(HERE, "templates"))
-app.config["SECRET_KEY"] = os.environ.get("APP_SECRET_KEY", "iaf-group-y-local-secret")
+SECRET_KEY = os.environ.get("APP_SECRET_KEY")
+if not SECRET_KEY and os.environ.get("VERCEL"):
+    raise RuntimeError("APP_SECRET_KEY must be configured for student login on Vercel")
+app.config["SECRET_KEY"] = SECRET_KEY or os.urandom(32)
+app.config["SESSION_COOKIE_HTTPONLY"] = True
+app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
+app.config["SESSION_COOKIE_SECURE"] = bool(os.environ.get("VERCEL"))
 app.config["JSON_AS_ASCII"] = False
 
 
@@ -91,7 +99,8 @@ def pg_sql(sql):
     ignore = "INSERT OR IGNORE" in s
     if ignore:
         s = s.replace("INSERT OR IGNORE INTO", "INSERT INTO")
-    s = re.sub(r"\b(FROM|INTO|UPDATE|JOIN)\s+(questions|homeworks|completions|students|meta)\b", r"\1 iaf_\2", s)
+    s = re.sub(r"\b(FROM|INTO|UPDATE|JOIN|TABLE)\s+(questions|homeworks|completions|students|meta|student_auth)\b", r"\1 iaf_\2", s)
+    s = re.sub(r"\b(TABLE\s+IF\s+NOT\s+EXISTS\s+)(student_auth)\b", r"\1iaf_\2", s)
     s = s.replace("?", "%s")
     s = re.sub(r"\bLIKE\b", "ILIKE", s)
     if ignore:
@@ -148,6 +157,17 @@ def taxonomy():
 
 def err(message, status=400):
     return jsonify({"error": message}), status
+
+
+def valid_student_password(password):
+    return isinstance(password, str) and 8 <= len(password) <= 128 and bool(password.strip())
+
+
+def ensure_student_auth(con):
+    con.execute("CREATE TABLE IF NOT EXISTS student_auth ("
+                "student_id BIGINT PRIMARY KEY, password_hash TEXT NOT NULL, "
+                "auth_version INTEGER NOT NULL DEFAULT 1)")
+    con.commit()
 
 
 def is_teacher():
@@ -584,14 +604,20 @@ def teacher_students():
 def teacher_student_add():
     body = request.get_json(silent=True) or {}
     name = re.sub(r"\s+", " ", str(body.get("name", ""))).strip()
+    password = body.get("password")
     if len(name) < 2 or len(name) > 60:
         return err("Name must be 2-60 characters")
+    if not valid_student_password(password):
+        return err("Password must be 8-128 characters")
     con = db()
+    ensure_student_auth(con)
     exists = con.execute("SELECT 1 FROM students WHERE lower(name) = lower(?)", (name,)).fetchone()
     if exists:
         return err("Student '%s' already exists" % name, 409)
     cur = con.execute("INSERT INTO students (name, created_at) VALUES (?, ?) RETURNING id", (name, now()))
     new_id = cur.fetchone()[0]
+    con.execute("INSERT INTO student_auth (student_id, password_hash) VALUES (?, ?)",
+                (new_id, generate_password_hash(password, method="pbkdf2:sha256:600000")))
     for hw in con.execute("SELECT id FROM homeworks").fetchall():
         con.execute("INSERT OR IGNORE INTO completions (homework_id, student_name, answers, score, status, completed_at)"
                     " VALUES (?,?,?,?,?,?)", (hw["id"], name, "{}", None, "pending", None))
@@ -606,8 +632,32 @@ def teacher_student_delete(sid):
     row = con.execute("SELECT * FROM students WHERE id=?", (sid,)).fetchone()
     if not row:
         return err("Student not found", 404)
+    ensure_student_auth(con)
     con.execute("DELETE FROM completions WHERE student_name = ?", (row["name"],))
+    con.execute("DELETE FROM student_auth WHERE student_id=?", (sid,))
     con.execute("DELETE FROM students WHERE id=?", (sid,))
+    con.commit()
+    return jsonify({"ok": True})
+
+
+@app.put("/api/teacher/students/<int:sid>/password")
+@teacher_required
+def teacher_student_password(sid):
+    body = request.get_json(silent=True) or {}
+    password = body.get("password")
+    if not valid_student_password(password):
+        return err("Password must be 8-128 characters")
+    con = db()
+    student = con.execute("SELECT id FROM students WHERE id=?", (sid,)).fetchone()
+    if not student:
+        return err("Student not found", 404)
+    ensure_student_auth(con)
+    password_hash = generate_password_hash(password, method="pbkdf2:sha256:600000")
+    con.execute(
+        "INSERT INTO student_auth (student_id, password_hash) VALUES (?, ?) "
+        "ON CONFLICT(student_id) DO UPDATE SET password_hash=excluded.password_hash, "
+        "auth_version=auth_version+1",
+        (sid, password_hash))
     con.commit()
     return jsonify({"ok": True})
 
@@ -769,20 +819,55 @@ def teacher_homework_detail(hid):
 
 # --------------------------------------------------------------------------- student API
 
-def student_exists(con, name):
-    return con.execute("SELECT name FROM students WHERE name = ?", (name,)).fetchone() is not None
+def authenticated_student(con):
+    student_id = session.get("student_id")
+    if student_id is None:
+        return None, err("Student login required", 401)
+    student = con.execute(
+        "SELECT s.id, s.name, a.auth_version FROM students s "
+        "JOIN student_auth a ON a.student_id=s.id WHERE s.id=?",
+        (student_id,)).fetchone()
+    if not student or student["auth_version"] != session.get("auth_version"):
+        session.clear()
+        return None, err("Student account no longer exists", 401)
+    return student, None
+
+
+@app.post("/api/student/login")
+def student_login():
+    body = request.get_json(silent=True) or {}
+    name = re.sub(r"\s+", " ", str(body.get("name", ""))).strip()
+    password = body.get("password")
+    if not name or not isinstance(password, str):
+        return err("Enter your student name and password", 400)
+    con = db()
+    ensure_student_auth(con)
+    student = con.execute("SELECT id, name FROM students WHERE lower(name)=lower(?)", (name,)).fetchone()
+    auth = con.execute("SELECT password_hash, auth_version FROM student_auth WHERE student_id=?",
+                       (student["id"],)).fetchone() if student else None
+    if not auth or not check_password_hash(auth["password_hash"], password):
+        return err("Student name or password is incorrect", 401)
+    session.clear()
+    session["student_id"] = student["id"]
+    session["auth_version"] = auth["auth_version"]
+    return jsonify({"student": {"name": student["name"]}})
+
+
+@app.post("/api/student/logout")
+def student_logout():
+    session.clear()
+    return jsonify({"ok": True})
 
 
 @app.get("/api/student/bootstrap")
 def student_bootstrap():
     con = db()
-    students = [r["name"] for r in con.execute("SELECT name FROM students ORDER BY lower(name)").fetchall()]
-    name = request.args.get("student", "").strip()
-    comp = {}
-    if name and name in students:
-        for r in con.execute("SELECT homework_id, status, score, completed_at FROM completions WHERE student_name=?",
-                             (name,)).fetchall():
-            comp[r["homework_id"]] = r
+    student, error = authenticated_student(con)
+    if error:
+        return error
+    comp = {r["homework_id"]: r for r in con.execute(
+        "SELECT homework_id, status, score, completed_at FROM completions WHERE student_name=?",
+        (student["name"],)).fetchall()}
     hws = []
     for hw in con.execute("SELECT * FROM homeworks ORDER BY created_at DESC, id DESC").fetchall():
         c = comp.get(hw["id"])
@@ -792,7 +877,7 @@ def student_bootstrap():
                     "status": c["status"] if c else "pending",
                     "score": c["score"] if c else None,
                     "completed_at": c["completed_at"] if c else None})
-    return jsonify({"students": students, "homeworks": hws})
+    return jsonify({"student": {"name": student["name"]}, "homeworks": hws})
 
 
 def _student_homework(con, hid, name):
@@ -813,10 +898,11 @@ def _student_homework(con, hid, name):
 
 @app.get("/api/student/homeworks/<int:hid>")
 def student_homework(hid):
-    name = request.args.get("student", "").strip()
     con = db()
-    if not name or not student_exists(con, name):
-        return err("Unknown student", 400)
+    student, error = authenticated_student(con)
+    if error:
+        return error
+    name = student["name"]
     res, error = _student_homework(con, hid, name)
     if error:
         return error
@@ -852,11 +938,11 @@ def student_homework(hid):
 
 @app.post("/api/student/homeworks/<int:hid>/done")
 def student_mark_done(hid):
-    body = request.get_json(silent=True) or {}
-    name = str(body.get("student", "")).strip()
     con = db()
-    if not name or not student_exists(con, name):
-        return err("Unknown student", 400)
+    student, error = authenticated_student(con)
+    if error:
+        return error
+    name = student["name"]
     res, error = _student_homework(con, hid, name)
     if error:
         return error
@@ -873,13 +959,14 @@ def student_mark_done(hid):
 @app.post("/api/student/homeworks/<int:hid>/submit")
 def student_submit(hid):
     body = request.get_json(silent=True) or {}
-    name = str(body.get("student", "")).strip()
     answers = body.get("answers")
     if not isinstance(answers, dict):
         return err("answers must be an object {question_id: option_letter}")
     con = db()
-    if not name or not student_exists(con, name):
-        return err("Unknown student", 400)
+    student, error = authenticated_student(con)
+    if error:
+        return error
+    name = student["name"]
     hw = con.execute("SELECT * FROM homeworks WHERE id=?", (hid,)).fetchone()
     if not hw:
         return err("Homework not found", 404)

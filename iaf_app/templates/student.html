@@ -20,17 +20,27 @@
     </div>
     <div class="grow"></div>
     <span id="who-chip" class="chip info hidden"></span>
-    <button id="switch-btn" class="btn small ghost hidden" type="button">Switch</button>
+    <button id="switch-btn" class="btn small ghost hidden" type="button">Log out</button>
   </header>
 
   <main class="wrap narrow">
-    <!-- name picker -->
-    <section id="view-pick" class="stack hidden">
+    <!-- student login -->
+    <section id="view-login" class="stack hidden">
       <div class="card">
-        <h2>Who are you?</h2>
-        <p class="muted" style="margin:0 0 12px">Tap your name to see your homework.</p>
-        <div id="picker-list" class="picker-list"></div>
-        <div id="picker-empty" class="empty hidden">No students yet. Ask your teacher to add your name.</div>
+        <h2>Student login</h2>
+        <p class="muted" style="margin:0 0 12px">Enter the name and password your teacher gave you.</p>
+        <form id="student-login-form" class="stack">
+          <div class="field">
+            <label for="student-name">Student name</label>
+            <input id="student-name" type="text" maxlength="60" autocomplete="username" required>
+          </div>
+          <div class="field">
+            <label for="student-password">Password</label>
+            <input id="student-password" type="password" maxlength="128" autocomplete="current-password" required>
+          </div>
+          <div id="login-error" class="banner bad hidden" role="alert"></div>
+          <button id="student-login-submit" class="btn primary" type="submit">Log in</button>
+        </form>
       </div>
     </section>
 

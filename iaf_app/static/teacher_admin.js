@@ -331,6 +331,7 @@
             ((s.pending || 0) ? ' <span class="chip">Pending ' + s.pending + '</span>' : '') + '</td>' +
           '<td class="nowrap">' + (s.avg_score != null ? esc(s.avg_score) : '-') + '</td>' +
           '<td class="nowrap">' + esc(s.last_done ? T.fmtDate(s.last_done) : '-') + '</td>' +
+          '<td><button class="btn small" type="button" data-st-password="' + s.id + '" data-name="' + esc(s.name) + '">Reset password</button></td>' +
           '<td style="text-align:right"><button class="btn small danger" type="button" data-sid="' + s.id + '" data-name="' + esc(s.name) + '">Remove</button></td>';
         tbody.appendChild(tr);
       });
@@ -341,8 +342,15 @@
     ev.preventDefault();
     var name = $('st-name').value.trim();
     if (name.length < 2) { T.toast('Name must be at least 2 characters', 'bad'); return; }
-    T.api('/api/teacher/students', { method: 'POST', body: JSON.stringify({ name: name }) }).then(function () {
+    var password = $('st-password').value;
+    if (password.length < 8 || password.length > 128 || !password.trim()) {
+      T.toast('Password must be 8-128 characters', 'bad');
+      $('st-password').focus();
+      return;
+    }
+    T.api('/api/teacher/students', { method: 'POST', body: JSON.stringify({ name: name, password: password }) }).then(function () {
       $('st-name').value = '';
+      $('st-password').value = '';
       T.toast('Student added: ' + name, 'ok');
       loadStudents();
     }).catch(function (e) {
@@ -351,7 +359,47 @@
     });
   }
 
+  function resetStudentPassword(sid, name) {
+    var modal = T.openModal(
+      '<div class="modal-head"><h3>Reset password for ' + esc(name) + '</h3>' +
+      '<button class="btn small" type="button" data-close>&times;</button></div>' +
+      '<div class="stack">' +
+        '<div class="field"><label for="st-new-password">New password</label>' +
+        '<input id="st-new-password" type="password" minlength="8" maxlength="128" autocomplete="new-password" required></div>' +
+      '</div>' +
+      '<div class="modal-foot">' +
+        '<button class="btn" type="button" data-close>Cancel</button>' +
+        '<button id="st-password-save" class="btn primary" type="button">Save password</button>' +
+      '</div>');
+    var input = modal.querySelector('#st-new-password');
+    input.focus();
+    modal.querySelector('#st-password-save').addEventListener('click', function () {
+      var password = input.value;
+      if (password.length < 8 || password.length > 128 || !password.trim()) {
+        T.toast('Password must be 8-128 characters', 'bad');
+        input.focus();
+        return;
+      }
+      var save = modal.querySelector('#st-password-save');
+      save.disabled = true;
+      T.api('/api/teacher/students/' + sid + '/password', {
+        method: 'PUT', body: JSON.stringify({ password: password })
+      }).then(function () {
+        T.closeModal();
+        T.toast('Password reset for ' + name, 'ok');
+      }).catch(function (e) {
+        save.disabled = false;
+        T.toast(e.message, 'bad');
+      });
+    });
+  }
+
   function studentClick(ev) {
+    var passwordBtn = ev.target.closest('button[data-st-password]');
+    if (passwordBtn) {
+      resetStudentPassword(passwordBtn.getAttribute('data-st-password'), passwordBtn.getAttribute('data-name'));
+      return;
+    }
     var btn = ev.target.closest('button[data-sid]');
     if (!btn) { return; }
     var sid = btn.getAttribute('data-sid');

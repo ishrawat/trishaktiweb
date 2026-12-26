@@ -1,13 +1,11 @@
-/* IAF Group Y - student view (no login: tap your name) */
+/* IAF Group Y - student view */
 (function () {
   'use strict';
 
-  var LS_KEY = 'iaf_student';
   var LETTERS = ['A', 'B', 'C', 'D'];
   var BASE = window.APP_BASE || '';
   var state = {
     student: null,
-    students: [],
     homeworks: [],
     hw: null,          // { homework, questions, completion }
     answers: {},       // { qid: 'A' }
@@ -33,7 +31,11 @@
     opts.credentials = 'same-origin';
     return fetch(BASE + path, opts).then(function (res) {
       return res.json().catch(function () { return {}; }).then(function (data) {
-        if (!res.ok) { throw new Error(data.error || ('Request failed (' + res.status + ')')); }
+        if (!res.ok) {
+          var error = new Error(data.error || ('Request failed (' + res.status + ')'));
+          error.status = res.status;
+          throw error;
+        }
         return data;
       });
     });
@@ -59,10 +61,6 @@
 
   function modeLabel(mode) { return mode === 'tap' ? 'Tap to answer' : 'Sheet'; }
 
-  function initials(name) {
-    return String(name || '?').split(/\s+/).slice(0, 2).map(function (w) { return w.charAt(0).toUpperCase(); }).join('');
-  }
-
   function statusChip(st) {
     if (st === 'done') { return '<span class="chip ok">Done</span>'; }
     if (st === 'seen') { return '<span class="chip warn">Seen</span>'; }
@@ -77,34 +75,23 @@
   }
 
   function showView(name) {
-    ['view-pick', 'view-list', 'view-hw'].forEach(function (id) {
+    ['view-login', 'view-list', 'view-hw'].forEach(function (id) {
       $(id).classList.toggle('hidden', id !== name);
     });
     window.scrollTo(0, 0);
   }
 
-  /* ------------------------------------------------------------ name picker */
-
-  function showPick() {
-    var list = $('picker-list');
-    list.innerHTML = '';
-    state.students.forEach(function (name) {
-      var b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'picker-btn';
-      b.innerHTML = '<span class="avatar">' + esc(initials(name)) + '</span><span>' + esc(name) + '</span>';
-      b.addEventListener('click', function () { pickStudent(name); });
-      list.appendChild(b);
-    });
-    $('picker-empty').classList.toggle('hidden', state.students.length > 0);
+  function showLogin(message) {
+    $('login-error').textContent = message || '';
+    $('login-error').classList.toggle('hidden', !message);
     $('who-chip').classList.add('hidden');
     $('switch-btn').classList.add('hidden');
-    showView('view-pick');
+    showView('view-login');
   }
 
-  function pickStudent(name) {
-    state.student = name;
-    try { localStorage.setItem(LS_KEY, name); } catch (e) { /* private mode */ }
+  function enterStudent(student) {
+    state.student = student.name;
+    $('student-password').value = '';
     var hid = state.pendingHwId || hidFromPath();
     if (hid) {
       state.pendingHwId = null;
@@ -115,30 +102,53 @@
   }
 
   function switchStudent() {
-    state.student = null;
-    state.pendingHwId = null;
-    state.hw = null;
-    try { localStorage.removeItem(LS_KEY); } catch (e) { /* ignore */ }
-    if (location.pathname !== BASE + '/' && location.pathname !== BASE + '/student') {
-      history.pushState({}, '', BASE + '/student');
-    }
-    showPick();
+    api('/api/student/logout', { method: 'POST' }).then(function () {
+      state.student = null;
+      state.pendingHwId = null;
+      state.hw = null;
+      if (location.pathname !== BASE + '/' && location.pathname !== BASE + '/student') {
+        history.pushState({}, '', BASE + '/student');
+      }
+      showLogin('');
+    }).catch(function (e) { toast(e.message, 'bad'); });
+  }
+
+  function loginSubmit(ev) {
+    ev.preventDefault();
+    var name = $('student-name').value.trim();
+    var password = $('student-password').value;
+    $('student-login-submit').disabled = true;
+    api('/api/student/login', {
+      method: 'POST',
+      body: JSON.stringify({ name: name, password: password })
+    }).then(function (data) {
+      $('student-login-submit').disabled = false;
+      enterStudent(data.student);
+    }).catch(function (e) {
+      $('student-login-submit').disabled = false;
+      showLogin(e.message);
+    });
   }
 
   /* ------------------------------------------------------------ homework list */
 
   function showList() {
-    if (!state.student) { showPick(); return; }
+    if (!state.student) { showLogin(''); return; }
     $('who-chip').textContent = state.student;
     $('who-chip').classList.remove('hidden');
     $('switch-btn').classList.remove('hidden');
     showView('view-list');
     $('hw-list').innerHTML = '<div class="card empty">Loading...</div>';
-    return api('/api/student/bootstrap?student=' + encodeURIComponent(state.student)).then(function (data) {
+    return api('/api/student/bootstrap').then(function (data) {
+      state.student = data.student.name;
       state.homeworks = data.homeworks || [];
-      state.students = data.students || [];
       renderList();
     }).catch(function (e) {
+      if (e.status === 401) {
+        state.student = null;
+        showLogin('Your session expired. Please log in again.');
+        return;
+      }
       $('hw-list').innerHTML = '<div class="card banner bad">' + esc(e.message) + '</div>';
     });
   }
@@ -181,7 +191,7 @@
   function openHw(hid, fromDirect) {
     if (!state.student) {
       state.pendingHwId = hid;
-      showPick();
+      showLogin('');
       return Promise.resolve();
     }
     $('who-chip').textContent = state.student;
@@ -199,7 +209,7 @@
     state.results = {};
     state.showKey = false;
     state.hw = null;
-    var url = '/api/student/homeworks/' + hid + '?student=' + encodeURIComponent(state.student);
+    var url = '/api/student/homeworks/' + hid;
     return api(url).then(function (data) {
       if (hidFromPath() !== hid) { history.replaceState({}, '', BASE + '/h/' + hid); }
       state.hw = data;
@@ -219,6 +229,12 @@
       }
       renderHw();
     }).catch(function (e) {
+      if (e.status === 401) {
+        state.student = null;
+        state.pendingHwId = hid;
+        showLogin('Your session expired. Please log in again.');
+        return;
+      }
       $('hw-title').textContent = 'Homework not found';
       $('hw-note').textContent = e.message;
       $('q-list').innerHTML = '<div class="card"><button class="btn" type="button" onclick="history.pushState({}, \'\', \'' + BASE + '/student\'); location.reload();">Go to my homework</button></div>';
@@ -392,7 +408,7 @@
     var hid = state.hw.homework.id;
     api('/api/student/homeworks/' + hid + '/done', {
       method: 'POST',
-      body: JSON.stringify({ student: state.student })
+      body: JSON.stringify({})
     }).then(function (data) {
       state.hw.completion = Object.assign({}, state.hw.completion, data.completion);
       state.hw.completion.answers = {};
@@ -420,7 +436,7 @@
     var hid = state.hw.homework.id;
     api('/api/student/homeworks/' + hid + '/submit', {
       method: 'POST',
-      body: JSON.stringify({ student: state.student, answers: state.answers })
+      body: JSON.stringify({ answers: state.answers })
     }).then(function (data) {
       state.busy = false;
       state.results = {};
@@ -455,6 +471,7 @@
   /* ------------------------------------------------------------ boot */
 
   function init() {
+    $('student-login-form').addEventListener('submit', loginSubmit);
     $('switch-btn').addEventListener('click', switchStudent);
     $('back-btn').addEventListener('click', goList);
     $('key-btn').addEventListener('click', toggleKey);
@@ -464,25 +481,16 @@
       var hid = hidFromPath();
       if (hid && state.student) { openHw(hid, false); }
       else if (state.student) { showList(); }
-      else { showPick(); }
+      else { showLogin(''); }
     });
 
-    var stored = null;
-    try { stored = localStorage.getItem(LS_KEY); } catch (e) { /* ignore */ }
+    state.pendingHwId = hidFromPath();
     api('/api/student/bootstrap').then(function (data) {
-      state.students = data.students || [];
+      state.student = data.student.name;
       state.homeworks = data.homeworks || [];
-      var hid = hidFromPath();
-      if (stored && state.students.indexOf(stored) >= 0) {
-        state.student = stored;
-        if (hid) { openHw(hid, true); } else { showList(); }
-      } else {
-        state.pendingHwId = hid;
-        showPick();
-      }
+      if (state.pendingHwId) { openHw(state.pendingHwId, true); } else { showList(); }
     }).catch(function (e) {
-      showView('view-list');
-      $('hw-list').innerHTML = '<div class="card banner bad">Could not load homework: ' + esc(e.message) + '</div>';
+      showLogin(e.status === 401 ? '' : e.message);
     });
   }
 
